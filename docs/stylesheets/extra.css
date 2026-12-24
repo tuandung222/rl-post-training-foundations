@@ -1,0 +1,39 @@
+.md-typeset { font-size: 0.82rem; line-height: 1.7; }
+.md-typeset .admonition, .md-typeset details { font-size: 0.78rem; }
+.md-typeset table:not([class]) { font-size: 0.75rem; }
+.md-typeset img { background: #fff; border-radius: 6px; padding: 8px; }
+.md-typeset mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+
+:root {
+  --md-admonition-icon--theorem: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 4h16v3h-2V6h-5v12h2v2H9v-2h2V6H6v1H4V4Z"/></svg>');
+  --md-admonition-icon--proof: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"/></svg>');
+  --md-admonition-icon--predict: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25ZM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"/></svg>');
+}
+.md-typeset .admonition.theorem, .md-typeset details.theorem { border-color: #257de0; }
+.md-typeset .theorem > .admonition-title, .md-typeset .theorem > summary { background-color: #257de01a; }
+.md-typeset .theorem > .admonition-title::before, .md-typeset .theorem > summary::before {
+  background-color: #257de0; -webkit-mask-image: var(--md-admonition-icon--theorem); mask-image: var(--md-admonition-icon--theorem);
+}
+.md-typeset .admonition.proof, .md-typeset details.proof { border-color: #7a7a7a; }
+.md-typeset .proof > .admonition-title, .md-typeset .proof > summary { background-color: #7a7a7a1a; }
+.md-typeset .proof > .admonition-title::before, .md-typeset .proof > summary::before {
+  background-color: #7a7a7a; -webkit-mask-image: var(--md-admonition-icon--proof); mask-image: var(--md-admonition-icon--proof);
+}
+.md-typeset .admonition.predict, .md-typeset details.predict { border-color: #f47230; }
+.md-typeset .predict > .admonition-title, .md-typeset .predict > summary { background-color: #f472301a; }
+.md-typeset .predict > .admonition-title::before, .md-typeset .predict > summary::before {
+  background-color: #f47230; -webkit-mask-image: var(--md-admonition-icon--predict); mask-image: var(--md-admonition-icon--predict);
+}
+
+/* Material kéo công thức khối ra sát mép màn hình hẹp; trong khung định lý thì giữ nguyên lề. */
+.md-typeset .admonition div.arithmatex,
+.md-typeset details div.arithmatex { margin-left: 0; margin-right: 0; }
+.md-typeset .admonition div.arithmatex > *,
+.md-typeset details div.arithmatex > * { padding-left: 0; padding-right: 0; }
+
+/* Nới bề rộng để các công thức dài không phải cuộn ngang trên màn hình thường. */
+.md-grid { max-width: 68rem; }
+
+/* Material đặt bề rộng tối thiểu cho cột, làm bảng số nhiều cột phải cuộn ngang. */
+.md-typeset table:not([class]) th { min-width: 0; }
+.md-typeset table:not([class]) th, .md-typeset table:not([class]) td { padding: 0.7em 0.9em; }

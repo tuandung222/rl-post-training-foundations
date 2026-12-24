@@ -1,0 +1,64 @@
+site_name: RL Post-Training Foundations
+site_description: Bài giảng tiếng Việt về toán của các giải thuật RL trong post-training LLM.
+
+theme:
+  name: material
+  language: vi
+  features:
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Chế độ tối
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Chế độ sáng
+
+validation:
+  links:
+    anchors: warn
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-chtml.js
+extra_css:
+  - stylesheets/extra.css
+
+nav:
+  - "Bài 0. Một câu hỏi, ba đáp án": index.md
+  - "A. Ôn toán":
+      - "A1. Kỳ vọng và lấy mẫu": a-on-toan/01-ky-vong.md
+      - "A2. Softmax và đạo hàm của log xác suất": a-on-toan/02-softmax-log.md
+      - "A3. Kỳ vọng có điều kiện, giảm phương sai": a-on-toan/03-giam-phuong-sai.md
+      - "A4. Entropy, cross-entropy, KL": a-on-toan/04-kl.md
+      - "A5. Tối ưu có ràng buộc": a-on-toan/05-toi-uu-rang-buoc.md
+      - "A6. Importance sampling": a-on-toan/06-importance-sampling.md
+  - Đề cương: de-cuong.md
