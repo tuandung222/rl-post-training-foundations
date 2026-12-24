@@ -2,6 +2,8 @@
 
 Bài giảng tiếng Việt về toán của các giải thuật RL trong post-training LLM, đi từ toán năm 2 đại học tới PPO, DPO và GRPO.
 
+**Đọc trên web:** https://tuandung222.github.io/rl-post-training-foundations/
+
 Mọi giải thuật được tính tay trên cùng một ví dụ nhỏ: hỏi mô hình *thủ đô của Úc là gì*, và mô hình chỉ có ba đáp án. Nhờ vậy bạn luôn thấy giải thuật mới khác giải thuật trước ở đâu.
 
 - **Bắt đầu từ vấn đề và con số**, rồi mới tới công thức. Mỗi bước tính làm được bằng máy tính bỏ túi.
@@ -31,7 +33,7 @@ uv sync
 uv run mkdocs serve
 ```
 
-Rồi mở http://127.0.0.1:8000. Đọc trên trang này thì công thức và phần gập lại hiển thị đúng, còn xem thẳng file trên GitHub thì không.
+Rồi mở http://127.0.0.1:8000. Nên đọc bằng trang web, vì xem thẳng file trên GitHub thì một số công thức và các phần gập lại không hiển thị đúng.
 
 Kiểm tra mọi định lý và chạy mọi đoạn code trong bài:
 

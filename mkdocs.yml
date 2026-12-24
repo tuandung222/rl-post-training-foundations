@@ -1,5 +1,7 @@
 site_name: RL Post-Training Foundations
 site_description: Bài giảng tiếng Việt về toán của các giải thuật RL trong post-training LLM.
+# CI đặt SITE_URL. Trên máy thì để trống, nên trang nằm ngay ở gốc http://127.0.0.1:8000/.
+site_url: !ENV [SITE_URL, ""]
 
 theme:
   name: material
