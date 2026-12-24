@@ -63,4 +63,10 @@ nav:
       - "A4. Entropy, cross-entropy, KL": a-on-toan/04-kl.md
       - "A5. Tối ưu có ràng buộc": a-on-toan/05-toi-uu-rang-buoc.md
       - "A6. Importance sampling": a-on-toan/06-importance-sampling.md
+  - "B. Nền tảng RL":
+      - "B1. Bandit: RL chỉ có một bước": b-nen-tang-rl/01-bandit.md
+      - "B2. MDP và phương trình Bellman": b-nen-tang-rl/02-bellman.md
+      - "B3. Policy tốt nhất, Bellman optimality": b-nen-tang-rl/03-bellman-optimality.md
+      - "B4. Học từ mẫu: Monte Carlo và TD": b-nen-tang-rl/04-mc-td.md
+      - "B5. Advantage": b-nen-tang-rl/05-advantage.md
   - Đề cương: de-cuong.md

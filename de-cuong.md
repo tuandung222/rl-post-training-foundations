@@ -77,7 +77,7 @@ Lộ trình không liệt kê giải thuật theo năm. Mỗi bài bắt đầu 
 
 ## 4. Chương trình chi tiết
 
-Tổng cộng 35 bài. Hiện đã viết xong bài 0 và phần A. Cột "Tự suy ra được" là mục tiêu của bài: gấp tài liệu lại, bạn viết lại được kết quả đó.
+Tổng cộng 35 bài. Hiện đã viết xong bài 0, phần A và phần B. Cột "Tự suy ra được" là mục tiêu của bài: gấp tài liệu lại, bạn viết lại được kết quả đó.
 
 ### Mở đầu
 
@@ -102,9 +102,9 @@ Mỗi bài mở bằng một câu hỏi của RL, không mở bằng định ngh
 
 | Bài | Câu hỏi mở bài | Ví dụ tính tay | Tự suy ra được |
 |---|---|---|---|
-| B1. Bandit: RL chỉ có một bước | Chưa biết máy nào tốt thì nên thử hay nên dùng máy đang tốt nhất? | Ba máy, sáu lượt chơi | Regret của việc chỉ khai thác |
+| B1. Bandit: RL chỉ có một bước | Chưa biết prompt nào tốt thì nên thử hay nên dùng cái đang tốt nhất? | Ba prompt, sáu lượt chơi | Regret của việc chỉ khai thác |
 | B2. MDP và phương trình Bellman | Giá trị của một trạng thái là gì khi phần thưởng còn ở phía sau? | Hai trạng thái, một hệ hai phương trình | $V=(I-\gamma P)^{-1}r$ |
-| B3. Bellman optimality | Chính sách tốt nhất tìm bằng cách nào? | Lưới 4 ô, lặp ba vòng | Toán tử Bellman là ánh xạ co: mỗi vòng sai số nhân với $\gamma$ |
+| B3. Policy tốt nhất, Bellman optimality | Policy tốt nhất tìm bằng cách nào? | Bốn ô, lặp ba vòng | Phép cập nhật Bellman là ánh xạ co: sau mỗi vòng, sai số không quá $\gamma$ lần vòng trước |
 | B4. Học từ mẫu: Monte Carlo và TD | Không biết luật chơi thì học giá trị thế nào? | Một ván chơi, tính theo hai cách | Monte Carlo không chệch nhưng dao động; TD thì ngược lại |
 | B5. Advantage | Hành động này tốt hơn mức bình thường bao nhiêu? | Đổi hành động ở một trạng thái | Performance difference lemma |
 

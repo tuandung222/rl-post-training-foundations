@@ -179,7 +179,7 @@ Nếu hai phiên bản làm **cùng** một bộ câu hỏi thì cần ít câu 
 
 ## 6. Vì sao lấy thật nhiều mẫu thì khó lệch xa
 
-*Dùng lại ở bài B4, khi học giá trị từ mẫu.*
+*Dùng lại ở bài B1, khi hỏi phải thử bao nhiêu lần mới đủ tin.*
 
 Độ lệch chuẩn nhỏ thì kết quả "thường" gần đúng. "Thường" là bao nhiêu phần trăm? Có một câu trả lời đúng với **mọi** phân phối, không cần biết hình dạng của nó.
 

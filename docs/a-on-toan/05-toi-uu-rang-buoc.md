@@ -170,7 +170,7 @@ Phạt rất nặng thì mô hình gần như đứng yên. Phạt rất nhẹ t
     2. $\pi^*\propto\pi_{\text{ref}}\,e^{r/\beta}$. Trên logit, đó là cộng thêm $r/\beta$.
     3. Đáp án có cùng điểm thì giữ nguyên tỉ lệ như bản gốc.
 
-**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo là A6: dùng câu trả lời của mô hình cũ để đánh giá mô hình mới.
+**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo là A6: dùng câu trả lời của mô hình cũ để đánh giá mô hình mới. Nếu bạn đi đường DPO trong [đề cương](../de-cuong.md) thì sang thẳng [B1](../b-nen-tang-rl/01-bandit.md).
 
 ---
 

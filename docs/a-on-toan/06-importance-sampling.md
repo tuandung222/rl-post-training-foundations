@@ -154,7 +154,7 @@ Mô hình mới càng gần mô hình cũ thì trọng số càng gần 1, và m
     2. Cái giá là phương sai. Đáp án mà mô hình cũ hiếm khi nói, còn mô hình mới hay nói, làm trọng số rất lớn.
     3. Với câu dài, tỉ số của từng token nhân lại với nhau, nên phương sai tăng theo hàm mũ.
 
-**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bạn đã có đủ công cụ của phần A. Phần B bắt đầu bằng B1: RL khi chỉ có một bước quyết định.
+**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bạn đã có đủ công cụ của phần A. Phần B bắt đầu bằng [B1](../b-nen-tang-rl/01-bandit.md): RL khi chỉ có một bước quyết định.
 
 ---
 

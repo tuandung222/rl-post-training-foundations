@@ -3,6 +3,7 @@
 .md-typeset table:not([class]) { font-size: 0.75rem; }
 .md-typeset img { background: #fff; border-radius: 6px; padding: 8px; }
 .md-typeset mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.md-typeset span.arithmatex.wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: bottom; }
 
 :root {
   --md-admonition-icon--theorem: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 4h16v3h-2V6h-5v12h2v2H9v-2h2V6H6v1H4V4Z"/></svg>');
