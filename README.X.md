@@ -12,7 +12,7 @@ Các giải thuật post-training được tính tay trên cùng một ví dụ 
 
 ## Tiến độ
 
-Lộ trình có 35 bài, chi tiết ở [đề cương](de-cuong.md). Đã viết 12 bài:
+Lộ trình có 35 bài, chi tiết ở [đề cương](de-cuong.md). Đã viết 17 bài:
 
 | Bài | Tự suy ra được |
 |---|---|
@@ -28,6 +28,11 @@ Lộ trình có 35 bài, chi tiết ở [đề cương](de-cuong.md). Đã viế
 | [B3. Policy tốt nhất, Bellman optimality](docs/b-nen-tang-rl/03-bellman-optimality.md) | Sau mỗi vòng lặp, sai số không quá $\gamma$ lần vòng trước |
 | [B4. Monte Carlo và TD](docs/b-nen-tang-rl/04-mc-td.md) | Chênh lệch của Monte Carlo là tổng các TD error |
 | [B5. Advantage](docs/b-nen-tang-rl/05-advantage.md) | Performance difference lemma |
+| [C1. Policy gradient và REINFORCE](docs/c-policy-gradient/01-reinforce.md) | $\nabla J=\mathbb E[r\,\nabla\log\pi]$ |
+| [C2. Baseline và actor-critic](docs/c-policy-gradient/02-baseline-critic.md) | Baseline không làm lệch đạo hàm, critic đoán sai thì có thể |
+| [C3. GAE](docs/c-policy-gradient/03-gae.md) | $\hat A_t=\delta_t+\gamma\lambda\hat A_{t+1}$ |
+| [C4. Bước dài bao nhiêu thì an toàn](docs/c-policy-gradient/04-trpo.md) | Fisher là độ cong của KL, và bước tốt nhất trong một giới hạn KL |
+| [C5. PPO](docs/c-policy-gradient/05-ppo.md) | Loss của PPO, và khi nào phép clip làm đạo hàm bằng 0 |
 
 ## Đọc trên máy
 

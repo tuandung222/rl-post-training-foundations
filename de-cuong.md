@@ -68,8 +68,8 @@ $$
 Lộ trình không liệt kê giải thuật theo năm. Mỗi bài bắt đầu từ chỗ hỏng của bài trước:
 
 1. **REINFORCE** đúng về trung bình, nhưng dao động quá mạnh.
-2. Thêm **baseline, critic, GAE**: bớt dao động, nhưng một bước quá dài vẫn làm hỏng mô hình.
-3. **TRPO** giới hạn bước bằng KL: an toàn, nhưng tính toán nặng.
+2. Thêm **baseline, critic, GAE**: bớt dao động, đổi lại có thể chệch theo critic. Và một bước quá dài vẫn làm hỏng mô hình.
+3. **TRPO** giới hạn bước bằng KL: an toàn hơn, nhưng cài đặt phức tạp.
 4. **PPO** thay ràng buộc bằng một phép clip. Đem sang LLM thì cần thêm reward model và phạt KL, thành một hệ thống có bốn mạng.
 5. **DPO** nhận ra bài toán có phạt KL có nghiệm viết được ra giấy, nên bỏ luôn reward model và vòng lặp RL. Đổi lại, nó chỉ học từ dữ liệu cố định.
 6. Với toán và code, điểm chấm được bằng máy. **RLOO, GRPO** quay lại RL nhưng bỏ critic.
@@ -77,7 +77,7 @@ Lộ trình không liệt kê giải thuật theo năm. Mỗi bài bắt đầu 
 
 ## 4. Chương trình chi tiết
 
-Tổng cộng 35 bài. Hiện đã viết xong bài 0, phần A và phần B. Cột "Tự suy ra được" là mục tiêu của bài: gấp tài liệu lại, bạn viết lại được kết quả đó.
+Tổng cộng 35 bài. Hiện đã viết xong bài 0, phần A, phần B và phần C. Cột "Tự suy ra được" là mục tiêu của bài: gấp tài liệu lại, bạn viết lại được kết quả đó.
 
 ### Mở đầu
 

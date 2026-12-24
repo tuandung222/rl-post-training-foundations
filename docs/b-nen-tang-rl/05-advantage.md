@@ -160,7 +160,7 @@ Phần B học **giá trị**. Phần C học **policy** trực tiếp, và dùn
     2. Điểm trung bình tăng bao nhiêu khi đổi policy: cộng advantage của policy cũ, dọc theo đường đi của policy mới.
     3. Ta chỉ có đường đi của policy cũ. Nó dùng tạm được, miễn là hai policy còn gần nhau.
 
-**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo trong đề cương là C1: lấy đạo hàm qua một bước chọn ngẫu nhiên.
+**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo là [C1](../c-policy-gradient/01-reinforce.md): lấy đạo hàm qua một bước chọn ngẫu nhiên.
 
 ---
 

@@ -317,6 +317,132 @@ def decision_tree() -> None:
     save(fig, "b5-cay-quyet-dinh")
 
 
+def reinforce(rng, reward, steps, use_baseline=False, eta=1.0, batch=4) -> np.ndarray:
+    """Một lần chạy REINFORCE từ mẫu, trả về xác suất Canberra sau từng bước."""
+    z, baseline, history = np.log([5.0, 3.0, 2.0]), None, []
+    for _ in range(steps + 1):
+        pi = np.exp(z - z.max()) / np.exp(z - z.max()).sum()
+        history.append(pi[1])
+        a = rng.choice(3, size=batch, p=pi)
+        mean = reward[a].mean()
+        if use_baseline and baseline is None:
+            baseline = mean
+            continue
+        weight = reward[a] - (baseline if use_baseline else 0)
+        z = z + eta * (weight[:, None] * (np.eye(3)[a] - pi)).mean(axis=0)
+        if use_baseline:
+            baseline = 0.9 * baseline + 0.1 * mean
+    return np.array(history)
+
+
+def reinforce_runs() -> None:
+    rng, reward = np.random.default_rng(1), np.array([0.0, 1.0, 0.0])
+    fig, ax = plt.subplots(figsize=(7.4, 3.4))
+    for i in range(15):
+        label = "từ bốn mẫu mỗi bước" if i == 0 else None
+        ax.plot(reinforce(rng, reward, 50), color=BLUE, lw=1, alpha=0.55, label=label)
+    z, exact = np.log([5.0, 3.0, 2.0]), []
+    for _ in range(51):
+        pi = np.exp(z) / np.exp(z).sum()
+        exact.append(pi[1])
+        z = z + pi * (reward - pi @ reward)
+    ax.plot(exact, color=ORANGE, lw=2.6, label="đạo hàm chính xác")
+    ax.set(xlabel="bước huấn luyện", ylabel="xác suất Canberra", ylim=(0, 1.02), xlim=(0, 50))
+    ax.legend(frameon=False, loc="lower right")
+    save(fig, "c1-mau")
+
+
+def with_and_without_baseline() -> None:
+    reward = np.array([10.0, 11.0, 10.0])
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.2), sharey=True)
+    for ax, use, title in zip(
+        axes, (False, True), ("không trừ gì", "trừ điểm trung bình các bước trước"), strict=True
+    ):
+        rng = np.random.default_rng(2)
+        runs = [reinforce(rng, reward, 60, use) for _ in range(20)]
+        print(title, "số lần học đúng:", sum(r[-1] > 0.9 for r in runs), "/ 20")
+        for run in runs:
+            ax.plot(run, color=BLUE if run[-1] > 0.5 else ORANGE, lw=1.1, alpha=0.65)
+        ax.set(title=title, xlabel="bước huấn luyện", xlim=(0, 60), ylim=(-0.03, 1.03))
+    axes[0].set_ylabel("xác suất Canberra")
+    fig.tight_layout()
+    save(fig, "c2-baseline")
+
+
+def gae_lambda() -> None:
+    lam = np.linspace(0, 1, 201)
+    k = np.arange(20)
+    bias = np.array([4 * (((1 - x) * x ** k[:19]) ** 2).sum() for x in lam])
+    noise = np.array([0.25 * (x ** (2 * k)).sum() for x in lam])
+    total = bias + noise
+    print("lambda tốt nhất:", lam[total.argmin()].round(2), "tổng:", total.min().round(2))
+    fig, ax = plt.subplots(figsize=(7.4, 3.5))
+    for y, name, color, spot, align in (
+        (bias, "do critic sai", ORANGE, (0.17, 1.95), "right"),
+        (noise, "do may rủi", AQUA, (0.6, 0.12), "left"),
+        (total, "tổng", BLUE, (0.2, 3.35), "left"),
+    ):
+        ax.plot(lam, y, color=color)
+        ax.text(*spot, name, ha=align)
+    ax.plot(lam[total.argmin()], total.min(), "o", color=BLUE, ms=8)
+    ax.set(xlabel="λ", ylabel="bình phương sai số", xlim=(0, 1), ylim=(0, 5.2))
+    save(fig, "c3-lambda")
+
+
+def logit_steps() -> None:
+    z = np.linspace(-3, 7, 300)
+    fig, ax = plt.subplots(figsize=(7.4, 3.4))
+    ax.plot(z, 1 / (1 + np.exp(-z)), color=BLUE)
+    for start, offset in ((0.0, -0.1), (np.log(99), -0.1)):
+        low, high = (1 / (1 + np.exp(-x)) for x in (start, start + 1))
+        ax.plot([start, start + 1], [low, low], color=ORANGE, lw=3)
+        ax.plot([start + 1] * 2, [low, high], color=INK, lw=1.4)
+        ax.text(start + 0.5, low + offset, "logit +1", ha="center")
+        ax.text(start + 1.12, low + offset / 4, f"{low:.2f} → {high:.3f}", va="top")
+    ax.set(xlabel="hiệu hai logit z", ylabel="xác suất", xlim=(-3, 7.4), ylim=(0, 1.05))
+    save(fig, "c4-buoc-logit")
+
+
+def clip_objective() -> None:
+    w = np.linspace(0.3, 1.8, 301)
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.2))
+    for ax, adv, title in zip(
+        axes, (0.7, -0.3), ("câu tốt, A = 0.7", "câu kém, A = −0.3"), strict=True
+    ):
+        ax.plot(w, w * adv, color=MUTED, lw=1.5, ls="--")
+        ax.plot(w, np.minimum(w * adv, np.clip(w, 0.8, 1.2) * adv), color=BLUE, lw=2.6)
+        ax.axvspan(0.8, 1.2, color=GRID, alpha=0.5, lw=0)
+        ax.set(title=title, xlabel="tỉ số w", xlim=(0.3, 1.8))
+        ax.set_xticks([0.5, 0.8, 1, 1.2, 1.5])
+    axes[0].text(1.5, 0.73, "ngừng đẩy", ha="center")
+    axes[1].text(0.55, -0.275, "ngừng đẩy", ha="center")
+    axes[0].set_ylabel("giá trị mục tiêu")
+    fig.tight_layout()
+    save(fig, "c5-clip")
+
+
+def clip_ratio() -> None:
+    old, adv, eta = np.array([0.5, 0.3, 0.2]), np.array([-0.3, 0.7, -0.3]), 0.1
+    fig, ax = plt.subplots(figsize=(7.4, 3.4))
+    for clip, name, color in ((False, "không clip", ORANGE), (True, "có clip", BLUE)):
+        z, history = np.log(old), []
+        for _ in range(201):
+            pi = np.exp(z) / np.exp(z).sum()
+            w = pi / old
+            history.append(w[1])
+            done = ((adv > 0) & (w > 1.2)) | ((adv < 0) & (w < 0.8))
+            weight = np.where(clip & done, 0.0, w * adv)
+            z = z + eta * (old * weight - pi * (old @ weight))
+        print(name, "tỉ số sau 200 bước:", round(history[-1], 2))
+        ax.plot(history, color=color)
+        ax.text(203, history[-1], name, va="center")
+    ax.axhline(1.2, color=MUTED, lw=1.2, ls="--")
+    ax.text(203, 1.17, "mốc 1.2", va="center", color=MUTED)
+    ax.set(xlabel="số bước trên cùng một batch", ylabel="tỉ số của Canberra")
+    ax.set(xlim=(0, 200), ylim=(0.9, 3.5))
+    save(fig, "c5-ti-so")
+
+
 if __name__ == "__main__":
     three_answers()
     sample_mean()
@@ -330,3 +456,9 @@ if __name__ == "__main__":
     four_cells()
     mc_and_td()
     decision_tree()
+    reinforce_runs()
+    with_and_without_baseline()
+    gae_lambda()
+    logit_steps()
+    clip_objective()
+    clip_ratio()

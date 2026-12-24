@@ -69,4 +69,10 @@ nav:
       - "B3. Policy tốt nhất, Bellman optimality": b-nen-tang-rl/03-bellman-optimality.md
       - "B4. Học từ mẫu: Monte Carlo và TD": b-nen-tang-rl/04-mc-td.md
       - "B5. Advantage": b-nen-tang-rl/05-advantage.md
+  - "C. Từ policy gradient tới PPO":
+      - "C1. Policy gradient và REINFORCE": c-policy-gradient/01-reinforce.md
+      - "C2. Baseline và actor-critic": c-policy-gradient/02-baseline-critic.md
+      - "C3. GAE": c-policy-gradient/03-gae.md
+      - "C4. Bước dài bao nhiêu thì an toàn": c-policy-gradient/04-trpo.md
+      - "C5. PPO": c-policy-gradient/05-ppo.md
   - Đề cương: de-cuong.md

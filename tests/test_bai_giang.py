@@ -369,6 +369,239 @@ def test_B5_3_td_error_uoc_luong_advantage():
         assert move[s, a] @ delta == pytest.approx(q - value[s])
 
 
+def test_C1_1_policy_gradient_mot_buoc():
+    rng = np.random.default_rng(20)
+    matrix, theta, r = rng.normal(size=(5, 3)), rng.normal(size=3), rng.normal(size=5)
+
+    def policy(t):
+        return softmax(np.tanh(matrix @ t) * 2)
+
+    score = np.array([num_grad(lambda t, a=a: np.log(policy(t)[a]), theta) for a in range(5)])
+    exact = num_grad(lambda t: policy(t) @ r, theta)
+    np.testing.assert_allclose((policy(theta) * r) @ score, exact, atol=1e-8)
+
+
+def layered(rng, steps=3):
+    """MDP mà mỗi bước sang một lớp trạng thái mới: 2 trạng thái, 2 hành động mỗi lớp."""
+    move = rng.dirichlet(np.ones(2), size=(steps, 2, 2))
+    return move, rng.normal(size=(steps, 2, 2)), rng.normal(size=(steps, 2, 2))
+
+
+def episodes(move, policy, first, prob=1.0, t=0):
+    """Mọi episode đi từ một trạng thái: xác suất và danh sách (trạng thái, hành động)."""
+    for a in range(2):
+        chance = prob * policy[t, first, a]
+        if t == len(move) - 1:
+            yield chance, [(first, a)]
+            continue
+        for after in range(2):
+            for p, rest in episodes(move, policy, after, chance * move[t, first, a, after], t + 1):
+                yield p, [(first, a), *rest]
+
+
+def test_C1_2_policy_gradient_nhieu_buoc():
+    rng, gamma, steps = np.random.default_rng(21), 0.9, 3
+    move, reward, logits = layered(rng, steps)
+
+    def policy(z):
+        return np.apply_along_axis(softmax, 2, z.reshape(steps, 2, 2))
+
+    def rewards(path):
+        return [reward[t, s, a] for t, (s, a) in enumerate(path)]
+
+    def objective(z):
+        runs = episodes(move, policy(z), 0)
+        return sum(p * sum(gamma**t * r for t, r in enumerate(rewards(x))) for p, x in runs)
+
+    now = policy(logits.ravel())
+    to_go, whole = np.zeros((steps, 2, 2)), np.zeros((steps, 2, 2))
+    for prob, path in episodes(move, now, 0):
+        r = rewards(path)
+        total = sum(gamma**k * r[k] for k in range(steps))
+        for t, (s, a) in enumerate(path):
+            score = np.eye(2)[a] - now[t, s]
+            later = sum(gamma ** (k - t) * r[k] for k in range(t, steps))
+            to_go[t, s] += prob * gamma**t * later * score
+            whole[t, s] += prob * total * score
+    exact = num_grad(objective, logits.ravel())
+    np.testing.assert_allclose(to_go.ravel(), exact, atol=1e-8)
+    np.testing.assert_allclose(whole.ravel(), exact, atol=1e-8)
+
+
+def test_C2_1_baseline_theo_cau_hoi():
+    rng = np.random.default_rng(22)
+    matrix = rng.normal(size=(5, 3))
+
+    def policy(t):
+        return softmax(np.tanh(matrix @ t) * 2)
+
+    for _ in range(20):
+        theta, r, b = rng.normal(size=3), rng.normal(size=5), rng.normal() * 10
+        pi = policy(theta)
+        score = np.array([num_grad(lambda t, a=a: np.log(policy(t)[a]), theta) for a in range(5)])
+        np.testing.assert_allclose((pi * (r - b)) @ score, (pi * r) @ score, atol=1e-7)
+    assert abs((pi * (r - r)) @ score - (pi * r) @ score).max() > 1e-3
+
+
+def test_C2_2_binh_phuong_sai_so_day_ra_trung_binh():
+    rng = np.random.default_rng(23)
+    p, gain = random_dist(rng, 6), rng.normal(size=6)
+
+    def loss(c):
+        return p @ (gain - c) ** 2
+
+    best = p @ gain
+    assert all(loss(best) < loss(best + d) for d in (-1, -0.01, 0.01, 1))
+    assert loss(best + 0.3) == pytest.approx(loss(best) + 0.09)
+
+
+def test_C2_3_critic_sai_lam_lech_dao_ham():
+    rng, gamma = np.random.default_rng(24), 0.8
+    (move, reward), policy = random_mdp(rng), random_policy(rng)
+    adv, value = advantage(move, reward, policy, gamma)
+    error = rng.normal(size=4)
+    delta = reward + gamma * move @ (value + error) - (value + error)[:, None]
+    for s in range(4):
+        score = np.eye(3) - policy[s]
+        used, right = (policy[s] * delta[s]) @ score, (policy[s] * adv[s]) @ score
+        bias = gamma * (policy[s] * (move[s] @ error)) @ score
+        np.testing.assert_allclose(used, right + bias, atol=1e-10)
+        assert abs(bias).max() > 1e-4
+
+
+def test_C3_1_hai_cach_viet_gae():
+    rng, gamma = np.random.default_rng(25), 0.9
+    for lam in (0, 0.5, 0.95, 1):
+        reward, value = rng.normal(size=6), np.append(rng.normal(size=6), 0)
+        delta = reward + gamma * value[1:] - value[:-1]
+        power = gamma ** np.arange(7)
+        n_step = np.cumsum(power[:6] * reward) + power[1:] * value[1:] - value[0]
+        weight = np.append((1 - lam) * lam ** np.arange(5.0), lam**5)
+        assert weight.sum() == pytest.approx(1)
+        backward = 0.0
+        for d in delta[::-1]:
+            backward = d + gamma * lam * backward
+        assert weight @ n_step == pytest.approx((gamma * lam) ** np.arange(6.0) @ delta)
+        assert weight @ n_step == pytest.approx(backward)
+
+
+def test_C3_2_phan_chech_cua_gae():
+    rng, gamma, steps = np.random.default_rng(26), 0.9, 4
+    move, reward, logits = layered(rng, steps)
+    policy = np.apply_along_axis(softmax, 2, logits)
+    value = np.zeros((steps + 1, 2))
+    for t in reversed(range(steps)):
+        value[t] = (policy[t] * (reward[t] + gamma * move[t] @ value[t + 1])).sum(axis=1)
+    error = np.vstack([rng.normal(size=(steps, 2)), np.zeros(2)])
+    critic = value + error
+    for lam, first, begin in product((0, 0.6, 1), (0, 1), (0, 1, 3)):
+        got, want = np.zeros(2), np.zeros(2)
+        for prob, path in episodes(move, policy, first, t=begin):
+            state, action = [s for s, _ in path] + [0], path[0][1]
+            prob = prob / policy[begin, first, action]
+            for k, (s, a) in enumerate(path):
+                t = begin + k
+                delta = reward[t, s, a] + gamma * critic[t + 1, state[k + 1]] - critic[t, s]
+                got[action] += prob * (gamma * lam) ** k * delta
+                if k > 0:
+                    want[action] += prob * (1 - lam) * gamma**k * lam ** (k - 1) * error[t, s]
+        adv = reward[begin, first] + gamma * move[begin, first] @ value[begin + 1]
+        adv = adv - value[begin, first]
+        np.testing.assert_allclose(got, adv - error[begin, first] + want, atol=1e-10)
+        score = np.eye(2) - policy[begin, first]
+        used, right = ((policy[begin, first] * x) @ score for x in (got, adv))
+        unbiased = np.allclose(used, right, atol=1e-10)
+        assert unbiased == (lam == 1 or begin == steps - 1)
+
+
+def test_bang_so_o_bai_C3():
+    k = np.arange(20)
+    for lam, critic, luck in ((0.5, 1.33, 0.33), (0.8, 0.44, 0.69), (0.95, 0.09, 2.23)):
+        assert 4 * ((1 - lam) ** 2 * lam ** (2 * k[:19])).sum() == pytest.approx(critic, abs=5e-3)
+        assert 0.25 * (lam ** (2 * k)).sum() == pytest.approx(luck, abs=5e-3)
+
+
+def test_C4_1_fisher_la_do_cong_cua_kl():
+    rng = np.random.default_rng(27)
+    matrix, theta = rng.normal(size=(5, 3)), rng.normal(size=3)
+
+    def policy(t):
+        return softmax(np.tanh(matrix @ t) * 2)
+
+    score = np.array([num_grad(lambda t, a=a: np.log(policy(t)[a]), theta) for a in range(5)])
+    fisher = (score.T * policy(theta)) @ score
+    step = rng.normal(size=3)
+
+    def gap(size):
+        d = size * step
+        return abs(kl(policy(theta), policy(theta + d)) - d @ fisher @ d / 2)
+
+    assert gap(1e-2) < 0.1 * (1e-4 * step @ fisher @ step)
+    assert gap(2e-2) / gap(1e-2) == pytest.approx(8, rel=0.15)
+
+
+def test_C4_2_buoc_tot_nhat_trong_gioi_han_kl():
+    rng, delta = np.random.default_rng(28), 0.01
+    half, pi = rng.normal(size=(4, 4)), random_dist(rng, 4)
+    singular = np.diag(pi) - np.outer(pi, pi)
+    assert np.linalg.matrix_rank(singular) == 3
+    for fisher in (half @ half.T, singular):
+        h = rng.normal(size=4)
+        g = fisher @ h
+        best = np.sqrt(2 * delta / (g @ h)) * h
+        assert best @ fisher @ best / 2 == pytest.approx(delta)
+        for _ in range(500):
+            d = rng.normal(size=4)
+            d *= np.sqrt(2 * delta / (d @ fisher @ d))
+            assert g @ d <= g @ best + 1e-12
+
+
+def test_C4_3_natural_gradient_tren_logit():
+    rng, eta = np.random.default_rng(29), 0.7
+    z, r = rng.normal(size=5), rng.normal(size=5)
+    pi = softmax(z)
+    fisher = np.diag(pi) - np.outer(pi, pi)
+    np.testing.assert_allclose(fisher @ r, num_grad(lambda x: softmax(x) @ r, z), atol=1e-8)
+    new = softmax(z + eta * r)
+    np.testing.assert_allclose(new, pi * np.exp(eta * r) / (pi @ np.exp(eta * r)))
+
+    def penalised_reward(q):
+        return q @ r - kl(q, pi) / eta
+
+    assert all(penalised_reward(random_dist(rng, 5)) <= penalised_reward(new) for _ in range(300))
+
+
+def ppo_objective(w, adv, eps=0.2):
+    return np.minimum(w * adv, np.clip(w, 1 - eps, 1 + eps) * adv)
+
+
+def test_C5_1_ham_muc_tieu_cua_ppo():
+    w = np.linspace(0.005, 3, 600)
+    for adv in (0.7, -0.3):
+        value = ppo_objective(w, adv)
+        assert (value <= w * adv + 1e-12).all()
+        inside = (w >= 0.8) & (w <= 1.2)
+        np.testing.assert_allclose(value[inside], w[inside] * adv)
+        smooth = (abs(w - 0.8) > 1e-3) & (abs(w - 1.2) > 1e-3)
+        slope = (ppo_objective(w + 1e-6, adv) - ppo_objective(w - 1e-6, adv)) / 2e-6
+        done = w > 1.2 if adv > 0 else w < 0.8
+        np.testing.assert_allclose(slope[smooth], np.where(done, 0, adv)[smooth], atol=1e-6)
+
+
+def test_C5_2_trong_so_cua_ppo():
+    rng = np.random.default_rng(30)
+    clipped = 0
+    for _ in range(50):
+        old, z, adv = random_dist(rng, 4), rng.normal(size=4), rng.normal(size=4)
+        w = softmax(z) / old
+        done = ((adv > 0) & (w > 1.2)) | ((adv < 0) & (w < 0.8))
+        clipped += done.sum()
+        weight = np.where(done, 0, w * adv)
+        exact = num_grad(lambda x, o=old, d=adv: o @ ppo_objective(softmax(x) / o, d), z)
+        np.testing.assert_allclose((old * weight) @ (np.eye(4) - softmax(z)), exact, atol=1e-6)
+    assert clipped > 20
+
+
 def test_dinh_ly_va_test_di_cung_nhau():
     docs = "\n".join(p.read_text() for p in PAGES)
     stated = re.findall(r'!!! theorem "(?:Định lý|Mệnh đề) (\w+)\.(\d+)', docs)
