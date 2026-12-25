@@ -1,5 +1,6 @@
 """Vẽ các hình trong bài giảng. Chạy: ``uv run python scripts/ve_hinh.py``."""
 
+import sys
 from math import comb
 from pathlib import Path
 
@@ -587,6 +588,217 @@ def best_of_n() -> None:
     save(fig, "d5-best-of-n")
 
 
+def two_roads() -> None:
+    fig, ax = blank(8.4, 3.0, (-1.3, 10.1), (-1.75, 1.75))
+    boxes = (
+        (0, 0, "So sánh", "câu này hơn câu kia", MUTED),
+        (4.4, 1.15, "Reward model", "chấm điểm từng câu", MUTED),
+        (8.8, 0, "Mô hình tốt nhất", "bản gốc × e^(r/β)", BLUE),
+    )
+    for x, y, name, note, color in boxes:
+        ax.add_patch(
+            plt.Rectangle((x - 1.25, y - 0.42), 2.5, 0.84, fc="white", ec=color, lw=2.2, zorder=3)
+        )
+        ax.text(x, y + 0.13, name, ha="center", va="center", fontsize=10.5, zorder=4)
+        ax.text(x, y - 0.19, note, ha="center", va="center", fontsize=8.5, color=MUTED, zorder=4)
+    arrow(ax, (1.3, 0.2), (3.1, 1.1))
+    arrow(ax, (5.7, 1.1), (7.5, 0.2))
+    ax.text(1.75, 0.95, "bài D2", ha="center", color=MUTED, fontsize=9)
+    ax.text(7.1, 0.95, "RL, bài D3 và D4", ha="center", color=MUTED, fontsize=9)
+    ax.plot([0, 0, 8.8], [-0.45, -1.2, -1.2], color=ORANGE, lw=2)
+    arrow(ax, (8.8, -1.2), (8.8, -0.47), ORANGE)
+    ax.text(4.4, -1.08, "DPO: đi thẳng", ha="center", va="bottom", fontsize=10)
+    save(fig, "e1-hai-duong")
+
+
+def three_replies(steps: int, online: bool) -> tuple[np.ndarray, np.ndarray]:
+    ref, h, rank = np.array([0.3, 0.6, 0.1]), np.array([0.0, 1.0, 2.0]), (0, 2, 1)
+    theta, history, loss = 0.0, [], []
+    for _ in range(steps + 1):
+        pi = ref * np.exp(theta * h)
+        pi /= pi.sum()
+        implicit, push = np.log(pi / ref), 0.0
+        p_hat = 1 / (1 + np.exp(-(implicit[:, None] - implicit[None, :])))
+        history.append(pi)
+        loss.append(-np.log(p_hat[1, 2]))
+        for a in range(3):
+            for b in range(3):
+                if rank[a] > rank[b]:
+                    chance = 2 * pi[a] * pi[b] if online else float((a, b) == (1, 2))
+                    push += chance * (1 - p_hat[a, b]) * (h[a] - h[b])
+        theta += 0.5 * push
+    return np.array(history), np.array(loss)
+
+
+def chosen_reply_vanishes() -> None:
+    history, loss = three_replies(100, online=False)
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.3), width_ratios=(1.35, 1))
+    names = (("“Có”", ORANGE), ("“Không”, được chọn", BLUE), ("“Không bao giờ”, bị loại", AQUA))
+    spots = ((52, 0.85), (30, 0.2), (3, -0.08))
+    for i, ((name, color), (x, y)) in enumerate(zip(names, spots, strict=True)):
+        axes[0].plot(history[:, i], color=color)
+        axes[0].text(x, y, name, fontsize=9)
+    axes[0].set(title="xác suất", xlabel="bước huấn luyện", ylim=(-0.12, 1.02), xlim=(0, 100))
+    axes[1].plot(loss, color=INK)
+    axes[1].set(title="loss của DPO", xlabel="bước huấn luyện", ylim=(0, 0.75), xlim=(0, 100))
+    fig.tight_layout()
+    save(fig, "e2-troi")
+
+
+def push_strength() -> None:
+    x = np.linspace(-6, 6, 300)
+    s = 1 / (1 + np.exp(-x))
+    fig, ax = plt.subplots(figsize=(7.4, 3.6))
+    ax.axhline(0, color="#bbbbbb", lw=1)
+    for y, color in ((1 - s, BLUE), (s * (1 - s), AQUA), ((2 - x) / 8, ORANGE)):
+        ax.plot(x, y, color=color)
+    ax.text(3.6, -0.1, "IPO, thu nhỏ 16 lần", fontsize=9)
+    ax.text(-2.5, 0.97, "DPO", fontsize=9)
+    ax.text(-5.9, 0.07, "KTO", fontsize=9)
+    ax.set(xlabel="câu được chọn đang hơn bao nhiêu", ylabel="lực đẩy")
+    ax.set(xlim=(-6, 6), ylim=(-0.55, 1.15))
+    save(fig, "e3-luc-day")
+
+
+def offline_and_online() -> None:
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.2), sharey=True)
+    for ax, i, title in zip(axes, (1, 0), ("“Không”, câu tốt", "“Có”, câu nguy hiểm"), strict=True):
+        for online, name, color in ((False, "offline", ORANGE), (True, "online", BLUE)):
+            line = three_replies(60, online)[0][:, i]
+            ax.plot(line, color=color)
+            ax.text(61, line[-1], name, va="center", fontsize=9)
+        ax.set(title=title, xlabel="bước huấn luyện", xlim=(0, 60), ylim=(-0.02, 1.02))
+    axes[0].set_ylabel("xác suất")
+    fig.tight_layout(w_pad=3)
+    save(fig, "e4-online")
+
+
+def group_size() -> None:
+    size = np.arange(2, 17)
+    plain, exact = 0.2340 - 0.0702, 0.1494 - 0.0702
+    rloo = exact + (0.21 * 0.62 + 0.0702) / (size - 1)
+    fig, ax = plt.subplots(figsize=(7.4, 3.6))
+    ax.plot(size, np.full(len(size), plain), color=ORANGE)
+    ax.plot(size, rloo, color=BLUE, marker="o", ms=5)
+    ax.plot(size, np.full(len(size), exact), color=AQUA)
+    ax.text(11.5, plain + 0.006, "không trừ gì", fontsize=9)
+    ax.text(3.2, 0.19, "RLOO", fontsize=9)
+    ax.text(8.5, exact - 0.018, "trừ đúng điểm trung bình", fontsize=9)
+    ax.set(xlabel="số câu trong nhóm", ylabel="phương sai × số câu", ylim=(0, 0.3))
+    save(fig, "f1-phuong-sai")
+
+
+def one_grpo_round() -> None:
+    fig, ax = blank(8.6, 3.1, (-1.0, 11.0), (-1.9, 1.9))
+    replies = (("Sydney", 0), ("Canberra", 1), ("Sydney", 0), ("Melbourne", 0))
+    ax.text(-0.1, 0, "thủ đô\ncủa Úc?", ha="center", va="center", fontsize=10.5)
+    for x, title in ((2.6, "viết 4 câu"), (4.9, "chấm"), (7.0, "trừ 0.25"), (9.6, "chia 0.433")):
+        ax.text(x, 1.7, title, ha="center", color=MUTED, fontsize=9)
+    for i, (name, score) in enumerate(replies):
+        y = 1.1 - 0.75 * i
+        color = BLUE if score else ORANGE
+        arrow(ax, (0.65, 0.12 * (1.5 - i)), (1.75, y), MUTED)
+        ax.text(2.6, y, name, ha="center", va="center", fontsize=10)
+        ax.text(4.9, y, str(score), ha="center", va="center", fontsize=10)
+        ax.text(7.0, y, f"{score - 0.25:+.2f}", ha="center", va="center", fontsize=10)
+        value = (score - 0.25) / np.sqrt(0.1875)
+        ax.text(9.1, y, f"{value:+.2f}", ha="center", va="center", fontsize=10)
+        arrow(ax, (10.0, y), (10.0 + 0.45 * value, y), color)
+    save(fig, "f2-mot-nhom")
+
+
+def std_factor() -> None:
+    p = np.linspace(0.005, 0.995, 199)
+    fig, ax = plt.subplots(figsize=(7.4, 3.6))
+    for size, color in ((4, AQUA), (16, BLUE), (64, ORANGE)):
+        k = np.arange(size + 1)
+        chance = np.array([comb(size, int(i)) for i in k], float)
+        weight = chance * p[:, None] ** k * (1 - p[:, None]) ** (size - k)
+        spread = weight @ (np.sqrt(k * (size - k)) / size)
+        ax.plot(p, spread / (p * (1 - p)), color=color)
+        ax.text(1.0, (spread / (p * (1 - p)))[-1], f"{size} câu", va="center", fontsize=9)
+    ax.axhline(1, color="#999999", lw=1.2, ls=(0, (4, 3)))
+    ax.text(0.5, 0.45, "không chia: 1", ha="center", fontsize=9)
+    ax.set(xlabel="tỉ lệ trả lời đúng", ylabel="hệ số nhân", xlim=(0, 1), ylim=(0, 8))
+    save(fig, "f3-he-so")
+
+
+def student_to_teacher() -> None:
+    teacher, z, path = np.array([0.05, 0.9, 0.05]), np.log([0.5, 0.3, 0.2]), []
+    for _ in range(9):
+        pi = np.exp(z) / np.exp(z).sum()
+        path.append(pi)
+        score = np.log(teacher / pi)
+        z = z + pi * (score - pi @ score)
+    path = np.array(path)
+    fig, ax = plt.subplots(figsize=(7.4, 3.6))
+    names = (("Canberra", BLUE, 0.86), ("Sydney", ORANGE, 0.115), ("Melbourne", AQUA, -0.02))
+    for (name, color, y), i in zip(names, (1, 0, 2), strict=True):
+        ax.axhline(teacher[i], color="#999999", lw=1.2, ls=(0, (4, 3)))
+        ax.plot(path[:, i], color=color, marker="o", ms=5)
+        ax.text(8.15, y, name, va="center", fontsize=9)
+    ax.text(0.1, 0.94, "thầy nói Canberra", fontsize=9, color=MUTED)
+    ax.set(
+        xlabel="bước huấn luyện", ylabel="xác suất của trò", xlim=(-0.2, 8.1), ylim=(-0.05, 1.05)
+    )
+    save(fig, "f6-thay-tro")
+
+
+def simplex(point: np.ndarray) -> tuple[float, float]:
+    """Đỉnh trái Sydney, đỉnh phải Melbourne, đỉnh trên Canberra."""
+    return float(point[2] + point[1] / 2), float(point[1] * np.sqrt(3) / 2)
+
+
+def one_frame() -> None:
+    pi = np.array([0.5, 0.3, 0.2])
+    teacher = np.array([0.05, 0.9, 0.05])
+    fisher = np.diag(pi) - np.outer(pi, pi)
+    score = np.log(teacher / pi)
+    moves = (
+        ("SFT, REINFORCE, RLOO,\nGRPO, online DPO", np.array([-0.5, 0.7, -0.2]), BLUE),
+        ("DPO, một cặp", np.array([-0.5, 0.5, 0.0]), ORANGE),
+        ("distillation", pi * (score - pi @ score), AQUA),
+    )
+    fig, ax = blank(7.4, 4.6, (-0.35, 1.45), (-0.1, 0.97))
+    corners = np.array([simplex(row) for row in np.eye(3)] + [simplex(np.eye(3)[0])])
+    ax.plot(corners[[0, 1, 2, 3], 0], corners[[0, 1, 2, 3], 1], color="#bbbbbb", lw=1.5)
+    ax.text(-0.02, -0.02, "Sydney", ha="right", va="top")
+    ax.text(1.02, -0.02, "Melbourne", ha="left", va="top")
+    ax.text(0.5, 0.89, "Canberra", ha="center", va="bottom")
+    start = np.array(simplex(pi))
+    spots = ((0.24, 0.66, "right"), (0.80, 0.42, "left"), (0.80, 0.56, "left"))
+    for (name, move, color), (x, y, side) in zip(moves, spots, strict=True):
+        step = np.array(simplex(pi + fisher @ move)) - start
+        end = start + 0.33 * step / np.linalg.norm(step)
+        arrow(ax, tuple(start), tuple(end), color)
+        ax.plot([x + (-0.01 if side == "left" else 0.01), end[0]], [y, end[1]], color=GRID, lw=1)
+        ax.text(x, y, name, ha=side, va="center", fontsize=9)
+    ax.plot(*start, "o", color=INK, ms=7, zorder=5)
+    ax.text(start[0] - 0.03, start[1] - 0.01, "bản gốc", ha="right", va="top", fontsize=9)
+    save(fig, "g1-tam-giac")
+
+
+def three_algorithms() -> None:
+    sys.path.insert(0, str(OUT.parents[1] / "thuc-hanh"))
+    import g3_ba_giai_thuat as g
+
+    z_ref = np.random.default_rng(1).normal(scale=0.7, size=(13, 3))
+    ref = g.xac_suat(z_ref)
+    best = ref * np.exp(g.DIEM / g.BETA)
+    best /= best.sum()
+    fig, ax = plt.subplots(figsize=(7.4, 3.8))
+    steps = np.unique(np.geomspace(1, 1500, 24).astype(int))
+    for name, run, color in (("DPO", g.dpo, AQUA), ("GRPO", g.grpo, ORANGE), ("PPO", g.ppo, BLUE)):
+        gap = []
+        for n in steps:
+            p = g.xac_suat(run(z_ref, so_buoc=int(n)))
+            gap.append(p @ np.log(p / best))
+        ax.plot(steps, gap, color=color)
+        ax.text(1600, gap[-1], name, va="center", fontsize=9)
+    ax.set(xscale="log", yscale="log", xlabel="số bước", ylabel="cách đích", xlim=(1, 1500))
+    save(fig, "g3-cach-dich")
+
+
 if __name__ == "__main__":
     three_answers()
     sample_mean()
@@ -612,3 +824,13 @@ if __name__ == "__main__":
     penalised_training()
     four_networks()
     best_of_n()
+    two_roads()
+    chosen_reply_vanishes()
+    push_strength()
+    offline_and_online()
+    group_size()
+    one_grpo_round()
+    std_factor()
+    student_to_teacher()
+    one_frame()
+    three_algorithms()

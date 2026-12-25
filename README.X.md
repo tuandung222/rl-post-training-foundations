@@ -10,9 +10,9 @@ Các giải thuật post-training được tính tay trên cùng một ví dụ 
 - **Mỗi bài có** hai câu dự đoán, điểm dừng cho lần đọc đầu, chứng minh gập lại, code chạy được, phần hiểu sai thường gặp, và bài tập có lời giải ngay dưới đề.
 - **Mỗi định lý đánh số có một test cùng số hiệu.** Định lý A5.1 nằm ở `test_A5_1_*`.
 
-## Tiến độ
+## Nội dung
 
-Lộ trình có 35 bài, chi tiết ở [đề cương](de-cuong.md). Đã viết 22 bài:
+35 bài. Thứ tự học và hai đường tắt tới DPO và GRPO nằm ở [đề cương](de-cuong.md).
 
 | Bài | Tự suy ra được |
 |---|---|
@@ -38,6 +38,21 @@ Lộ trình có 35 bài, chi tiết ở [đề cương](de-cuong.md). Đã viế
 | [D3. RL có phạt KL](docs/d-rl-cho-llm/03-phat-kl.md) | Giá trị tốt nhất $\beta\log\mathbb E_{\pi_{\text{ref}}}[e^{r/\beta}]$, và ý nghĩa của nó |
 | [D4. PPO cho LLM](docs/d-rl-cho-llm/04-ppo-cho-llm.md) | Phạt KL chia được về từng token |
 | [D5. Reward hacking](docs/d-rl-cho-llm/05-reward-hacking.md) | KL của best-of-$n$ không quá $\log n-\frac{n-1}n$ |
+| [E1. DPO](docs/e-dpo/01-dpo.md) | Đọc ngược công thức nghiệm ra loss của DPO, hằng số chung tự triệt tiêu |
+| [E2. Gradient của DPO](docs/e-dpo/02-gradient-dpo.md) | Đạo hàm của DPO, và khi nào câu được chọn cũng bị kéo xuống |
+| [E3. IPO, KTO, ORPO, SimPO](docs/e-dpo/03-ipo-kto-orpo-simpo.md) | IPO dừng ở $\frac1{2\tau}$ khi mọi lần so đều thắng, DPO thì không dừng |
+| [E4. Offline hay online](docs/e-dpo/04-offline-online.md) | Online DPO là policy gradient với điểm là tỉ lệ thắng |
+| [F1. Bỏ critic: RLOO](docs/f-grpo/01-rloo.md) | Trừ trung bình các câu kia thì không chệch, và cái giá của nó giảm như $1/G^2$ |
+| [F2. GRPO](docs/f-grpo/02-grpo.md) | Trừ trung bình cả nhóm chỉ nhân thêm $\frac{G-1}G$; phạt KL trong loss đổi chiều KL |
+| [F3. Các chỗ lệch của GRPO: Dr. GRPO và DAPO](docs/f-grpo/03-dr-grpo-dapo.md) | Hệ số do phép chia cho độ lệch chuẩn, $\mathbb E[s]/\big(p(1-p)\big)$ |
+| [F4. Tỉ số theo token hay theo cả câu: GSPO](docs/f-grpo/04-gspo.md) | Tỉ số từng token chỉ sửa đúng một token |
+| [F5. Khi huấn luyện dài: entropy và máy sinh mẫu](docs/f-grpo/05-huan-luyen-dai.md) | $\Delta H\approx-\operatorname{Cov}(\ln\pi,\Delta z)$ |
+| [F6. On-policy distillation](docs/f-grpo/06-distillation.md) | Distillation là policy gradient; RL có phạt KL là bắt chước $\pi^*$ |
+| [G1. Một khung cho mọi giải thuật](docs/g-tong-hop/01-mot-khung-chung.md) | Mỗi bước là một bước SFT trên dữ liệu đã cân lại |
+| [G2. Chọn giải thuật nào](docs/g-tong-hop/02-chon-giai-thuat.md) | Cần khoảng $3/p$ câu trả lời để thấy một câu đúng |
+| [G3. Bài cuối khóa: tự viết PPO, DPO, GRPO](docs/g-tong-hop/03-bai-cuoi-khoa.md) | Code PPO, DPO, GRPO, đối chiếu với nghiệm chính xác |
+
+Kèm một [phụ lục](docs/phu-luc.md) đối chiếu ký hiệu giữa các bài báo và nhắc lại toán nền.
 
 ## Đọc trên máy
 
@@ -54,6 +69,12 @@ Kiểm tra mọi định lý và chạy mọi đoạn code trong bài:
 
 ```bash
 uv run pytest
+```
+
+Chạy bài cuối khóa, PPO, DPO và GRPO viết bằng numpy (vài giây trên CPU):
+
+```bash
+uv run python thuc-hanh/g3_ba_giai_thuat.py
 ```
 
 Vẽ lại các hình:

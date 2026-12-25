@@ -96,7 +96,7 @@ Với LLM, công thức này áp dụng cho từng vị trí token. Cui và cộ
 - Giảm learning rate, hoặc dừng sớm hơn.
 - Giữ một khoản phạt KL nhẹ, tính so với bản gốc. Trong thí nghiệm của Cui và cộng sự, cách này giữ được entropy nhưng tỉ lệ đúng lại **giảm**, nên phải theo dõi cả hai con số.
 - Hạn chế các token kể trên, hoặc nới giới hạn trên của phép clip như DAPO (bài F3).
-- Cộng thẳng $H$ vào mục tiêu. Cách này đơn giản nhất, nhưng khó chỉnh. Trong cùng bài báo, hệ số nhỏ thì gần như không có tác dụng, hệ số lớn thì entropy tăng vọt. Một lý do dễ hiểu: với bảng từ vựng hàng chục nghìn token, tăng entropy có nghĩa là cho token vô nghĩa thêm chút xác suất ở **mọi** vị trí.
+- Cộng thẳng $H$ vào mục tiêu. Cách này đơn giản nhất, nhưng khó chỉnh. Trong cùng bài báo, hệ số nhỏ thì gần như không có tác dụng, hệ số lớn thì entropy tăng vọt. Một lý do là với bảng từ vựng hàng chục nghìn token, tăng entropy có nghĩa là cho token vô nghĩa thêm chút xác suất ở **mọi** vị trí.
 
 ## 4. Máy sinh mẫu và máy huấn luyện
 

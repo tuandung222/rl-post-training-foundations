@@ -252,7 +252,7 @@ for loss in (dpo, ipo, kto, simpo, orpo):
 ## 9. Hiểu sai thường gặp
 
 !!! warning "Các phát biểu cần sửa"
-    - **"SimPO có $\beta$ nên vẫn phạt KL."** Trong SimPO, $\beta$ là hệ số nhân vào chênh lệch mỗi token. Loss không chứa $\pi_{\text{ref}}$, nên không có gì kéo mô hình về bản gốc.
+    - **"SimPO có $\beta$ nên vẫn phạt KL."** Trong SimPO, $\beta$ chỉ là hệ số nhân vào log xác suất trung bình mỗi token. Loss không chứa $\pi_{\text{ref}}$, nên không có gì kéo mô hình về bản gốc.
     - **"Loss thấp hơn thì phương pháp tốt hơn."** Năm con số ở mục 6 nằm trên năm thang đo khác nhau.
     - **"KTO chỉ là DPO tách đôi."** Lực đẩy của nó tắt ở cả hai phía. Câu mà mô hình sai rất xa thì DPO đẩy hết sức, còn KTO gần như bỏ qua.
 

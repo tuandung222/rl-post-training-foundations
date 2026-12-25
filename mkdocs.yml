@@ -81,4 +81,21 @@ nav:
       - "D3. RL có phạt KL": d-rl-cho-llm/03-phat-kl.md
       - "D4. PPO cho LLM": d-rl-cho-llm/04-ppo-cho-llm.md
       - "D5. Reward hacking": d-rl-cho-llm/05-reward-hacking.md
+  - "E. Học thẳng từ so sánh":
+      - "E1. DPO": e-dpo/01-dpo.md
+      - "E2. Gradient của DPO": e-dpo/02-gradient-dpo.md
+      - "E3. IPO, KTO, ORPO, SimPO": e-dpo/03-ipo-kto-orpo-simpo.md
+      - "E4. Offline hay online": e-dpo/04-offline-online.md
+  - "F. RL khi máy chấm được điểm":
+      - "F1. Bỏ critic: RLOO": f-grpo/01-rloo.md
+      - "F2. GRPO": f-grpo/02-grpo.md
+      - "F3. Dr. GRPO và DAPO": f-grpo/03-dr-grpo-dapo.md
+      - "F4. GSPO": f-grpo/04-gspo.md
+      - "F5. Huấn luyện dài": f-grpo/05-huan-luyen-dai.md
+      - "F6. On-policy distillation": f-grpo/06-distillation.md
+  - "G. Tổng hợp":
+      - "G1. Một khung cho mọi giải thuật": g-tong-hop/01-mot-khung-chung.md
+      - "G2. Chọn giải thuật nào": g-tong-hop/02-chon-giai-thuat.md
+      - "G3. Tự viết PPO, DPO, GRPO": g-tong-hop/03-bai-cuoi-khoa.md
+  - "Phụ lục: ký hiệu và toán nền": phu-luc.md
   - Đề cương: de-cuong.md

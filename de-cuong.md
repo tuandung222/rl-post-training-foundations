@@ -77,7 +77,7 @@ Lộ trình không liệt kê giải thuật theo năm. Mỗi bài bắt đầu 
 
 ## 4. Chương trình chi tiết
 
-Tổng cộng 35 bài. Hiện đã viết xong bài 0 và các phần A, B, C, D. Cột "Tự suy ra được" là mục tiêu của bài: gấp tài liệu lại, bạn viết lại được kết quả đó.
+Tổng cộng 35 bài. Cột "Tự suy ra được" là mục tiêu của bài: gấp tài liệu lại, bạn viết lại được kết quả đó.
 
 ### Mở đầu
 
@@ -183,7 +183,7 @@ Vì mục tiêu là ôn toán, nên đi đường trọn vẹn. Hai đường ng
 | 5 đến 6 | C | Nói được vì sao cần baseline, và khi nào clip làm gradient bằng 0 |
 | 7 đến 8 | D | Viết được cả bài toán RLHF, giải thích từng số hạng |
 | 9 | E | Suy ra DPO trên một tờ giấy trắng |
-| 10 đến 11 | F | Chỉ ra được GRPO khác PPO ở ba chỗ nào |
+| 10 đến 11 | F | Chỉ ra được GRPO khác PPO ở những chỗ nào |
 | 12 | G | Ba giải thuật tự viết chạy đúng trên mô hình nhỏ |
 
 ## 6. Cách viết mỗi bài

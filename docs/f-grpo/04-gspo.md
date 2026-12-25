@@ -121,7 +121,7 @@ Lập luận của họ: điểm chấm cho cả câu, thì đơn vị để t�
 
 Với $\varepsilon=0.2$ thì phép clip của GSPO gần như không bao giờ bật. Trong bài báo, họ dùng $0.0003$ và $0.0004$ cho hai phía, so với $0.2$ và $0.27$ của GRPO: nhỏ hơn cỡ 700 lần.
 
-Con số đó còn nhỏ hơn nhiều so với bảng trên. Vì bảng dùng độ lệch $0.2$ mỗi token cho dễ tính, lớn hơn thực tế nhiều. Với $\varepsilon$ của bài báo, trung bình 15% token bị ngừng đẩy, còn ở GRPO là 0.13%. GSPO cắt nhiều hơn hẳn, và khi cắt thì cắt cả câu.
+Con số đó nhỏ hơn hẳn các độ lệch trong bảng, vì bảng cho mỗi token lệch $0.2$ để dễ tính, lớn hơn thực tế nhiều. Với $\varepsilon$ của bài báo, trung bình 15% token bị ngừng đẩy, còn ở GRPO là 0.13%. GSPO cắt nhiều hơn hẳn, và khi cắt thì cắt cả câu.
 
 **GSPO có lợi rõ nhất ở mô hình MoE.** Ở mô hình MoE (mixture of experts), mỗi token được chuyển tới vài khối con, gọi là expert. Sau một bước cập nhật, một số token được chuyển sang expert khác, và xác suất của **riêng những token đó** nhảy mạnh. Tỉ số từng token vì vậy rất nhiễu. Theo bài báo, GRPO trên MoE cần thêm một mẹo là ghi lại đường đi của từng token để dùng lại lúc huấn luyện, còn GSPO thì không cần. Chưa nên coi đây là chuyện đã ngã ngũ: một bài sau có cùng tác giả đứng đầu (Zheng và cộng sự, tháng 12 năm 2025) quay lại dùng tỉ số từng token cho MoE, kèm phép clip và việc ghi lại đường đi, và cũng huấn luyện ổn định.
 

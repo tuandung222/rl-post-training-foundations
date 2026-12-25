@@ -1,6 +1,7 @@
 """Mỗi định lý có một test số, mọi đoạn code trong bài chạy được, văn phong theo quy ước."""
 
 import contextlib
+import importlib.util
 import io
 import re
 from functools import lru_cache
@@ -865,6 +866,537 @@ def test_D5_2_khi_nao_chat_luong_giam():
     assert curve[-1] < 0.05 < curve[0]
 
 
+def implicit(pi, ref, beta):
+    return beta * np.log(pi / ref)
+
+
+def comparison_loss(wins, r):
+    """Loss của Định lý D2.2 với bảng điểm r."""
+    return -(wins * np.log(win(r[:, None] - r[None, :]))).sum()
+
+
+def random_wins(rng, size=4):
+    return rng.integers(1, 9, size=(size, size)) * (1.0 - np.eye(size))
+
+
+def fit_scores(wins, steps=20_000):
+    r = np.zeros(len(wins))
+    for _ in range(steps):
+        r += 0.02 * (wins - (wins + wins.T) * win(r[:, None] - r[None, :])).sum(axis=1)
+    return r
+
+
+def test_E1_1_diem_ngam():
+    rng = np.random.default_rng(51)
+    ref, beta = random_dist(rng, 5), 0.7
+    for _ in range(20):
+        pi = random_dist(rng, 5)
+        r = implicit(pi, ref, beta)
+        for shift in (0.0, 3.1):
+            np.testing.assert_allclose(softmax(np.log(ref) + (r + shift) / beta), pi, atol=1e-12)
+        wrong = r + rng.normal(size=5)
+        assert abs(softmax(np.log(ref) + wrong / beta) - pi).max() > 1e-4
+
+
+def test_E1_2_dpo_va_hai_buoc_cung_dich():
+    rng = np.random.default_rng(52)
+    for beta in (0.5, 1.0, 3.0):
+        ref, wins = random_dist(rng, 4), random_wins(rng)
+        best = softmax(np.log(ref) + fit_scores(wins) / beta)
+
+        def loss(pi, ref=ref, wins=wins, beta=beta):
+            return comparison_loss(wins, implicit(pi, ref, beta))
+
+        lowest = loss(best)
+        assert lowest == pytest.approx(comparison_loss(wins, fit_scores(wins)))
+        assert all(loss(random_dist(rng, 4)) > lowest for _ in range(300))
+        z = np.log(best)
+        assert all(loss(softmax(z + 0.1 * rng.normal(size=4))) > lowest for _ in range(300))
+        np.testing.assert_allclose(num_grad(lambda z: loss(softmax(z)), z), 0, atol=1e-5)
+
+
+def test_E1_3_bo_ban_goc():
+    rng, beta = np.random.default_rng(53), 0.8
+    wins, flat = random_wins(rng), np.full(4, 0.25)
+    for _ in range(20):
+        pi = random_dist(rng, 4)
+        without = comparison_loss(wins, beta * np.log(pi))
+        assert without == pytest.approx(comparison_loss(wins, implicit(pi, flat, beta)))
+    best = softmax(fit_scores(wins) / beta)
+    lowest = comparison_loss(wins, beta * np.log(best))
+    others = [comparison_loss(wins, beta * np.log(random_dist(rng, 4))) for _ in range(300)]
+    assert min(others) > lowest
+
+
+def pair_loss(pi, ref, beta, good=0, bad=1):
+    r = implicit(pi, ref, beta)
+    return -np.log(win(r[good] - r[bad]))
+
+
+def test_E2_1_dieu_dpo_khong_nhin_thay():
+    rng, beta = np.random.default_rng(54), 0.6
+    ref = random_dist(rng, 4)
+    pi = random_dist(rng, 4)
+    moved = np.append(pi[:2] * 0.1, random_dist(rng, 2) * (1 - 0.1 * pi[:2].sum()))
+    assert pair_loss(pi, ref, beta) == pytest.approx(pair_loss(moved, ref, beta))
+    for eps in (0.5, 0.1, 1e-3):
+        k = 1.0
+        while True:
+            bad_model = np.array([eps / 2, eps / (2 * k)])
+            bad_model = np.append(bad_model, [(1 - bad_model.sum()) / 2] * 2)
+            if pair_loss(bad_model, ref, beta) < eps:
+                break
+            k *= 10
+        assert bad_model.sum() == pytest.approx(1)
+        assert (bad_model > 0).all()
+        assert bad_model[0] < eps
+
+
+def shared_model(rng, answers=4, width=3):
+    """Mọi câu dùng chung tham số: logit là đặc trưng nhân tham số."""
+    feature, base = rng.normal(size=(answers, width)), rng.normal(size=answers)
+
+    def model(theta):
+        return softmax(base + feature @ theta)
+
+    def scores(theta):
+        return feature - model(theta) @ feature
+
+    return model, scores
+
+
+def test_E2_2_dao_ham_cua_dpo():
+    for seed in range(5):
+        rng, beta = np.random.default_rng(55 + seed), 0.7
+        model, scores = shared_model(rng)
+        ref, theta = model(rng.normal(size=3)), rng.normal(size=3)
+        r, g = implicit(model(theta), ref, beta), scores(theta)
+        push = beta * (1 - win(r[0] - r[1])) * (g[0] - g[1])
+
+        def loss(t, model=model, ref=ref, beta=beta):
+            return pair_loss(model(t), ref, beta)
+
+        np.testing.assert_allclose(push, -num_grad(loss, theta), atol=1e-7)
+
+
+def test_E2_3_khi_nao_cau_duoc_chon_bi_keo_xuong():
+    beta, eta, signs = 0.7, 1e-5, set()
+    for seed in range(40):
+        rng = np.random.default_rng(60 + seed)
+        model, scores = shared_model(rng)
+        ref, theta = model(rng.normal(size=3)), rng.normal(size=3)
+        r, g = implicit(model(theta), ref, beta), scores(theta)
+        weight = beta * (1 - win(r[0] - r[1]))
+        after = model(theta + eta * weight * (g[0] - g[1]))
+        change = np.log(after[0] / model(theta)[0]) / eta
+        expected = weight * (g[0] @ g[0] - g[0] @ g[1])
+        assert change == pytest.approx(expected, abs=1e-3)
+        signs.add(np.sign(expected))
+    assert signs == {-1.0, 1.0}
+    pi = random_dist(rng, 4)
+    g = np.eye(4) - pi
+    assert g[0] @ g[0] - g[0] @ g[1] == pytest.approx(1 - pi[0] + pi[1])
+
+
+def test_E2_4_trung_binh_tren_cau_cua_ban_goc():
+    rng = np.random.default_rng(56)
+    for _ in range(200):
+        ref, pi = random_dist(rng, 5), random_dist(rng, 5)
+        assert ref @ np.log(pi / ref) == pytest.approx(-kl(ref, pi))
+        assert ref @ np.log(pi / ref) < 0
+
+
+def test_E3_1_dich_cua_dpo_va_ipo():
+    grid = np.linspace(-15, 15, 300_001)
+    for p in (0.2, 0.5, 0.6, 0.9):
+        for beta, tau in ((0.5, 0.1), (2.0, 0.7)):
+            dpo = p * np.logaddexp(0, -beta * grid) + (1 - p) * np.logaddexp(0, beta * grid)
+            ipo = p * (grid - 1 / (2 * tau)) ** 2 + (1 - p) * (-grid - 1 / (2 * tau)) ** 2
+            assert grid[dpo.argmin()] == pytest.approx(np.log(p / (1 - p)) / beta, abs=1e-3)
+            assert grid[ipo.argmin()] == pytest.approx((2 * p - 1) / (2 * tau), abs=1e-3)
+    for beta in (0.1, 1.0, 5.0):
+        always = np.logaddexp(0, -beta * np.linspace(0, 100 / beta, 1000))
+        assert (np.diff(always) < 0).all()
+        assert always[-1] < 1e-40
+    assert grid[((grid - 5) ** 2).argmin()] == pytest.approx(5)
+
+
+def test_E3_2_trong_so_cua_ho_dpo():
+    rng = np.random.default_rng(57)
+    for _ in range(20):
+        lp, ref = -rng.uniform(5, 30, size=2), -rng.uniform(5, 30, size=2)
+        size, (beta, tau, gamma, lam) = rng.integers(5, 30, size=2), rng.uniform(0.1, 0.6, size=4)
+
+        def margin(lp, c, const=0.0):
+            return c[0] * lp[0] - c[1] * lp[1] + const
+
+        off = ref[1] - ref[0]
+        cases = (
+            (np.full(2, beta), beta * off, lambda m: np.logaddexp(0, -m), lambda m: 1 - win(m)),
+            (
+                np.ones(2),
+                off,
+                lambda m, a=1 / (2 * tau): (m - a) ** 2,
+                lambda m, a=1 / (2 * tau): 2 * (a - m),
+            ),
+            (beta / size, -gamma, lambda m: np.logaddexp(0, -m), lambda m: 1 - win(m)),
+        )
+        for c, const, f, minus_slope in cases:
+            exact = -num_grad(lambda x, c=c, k=const, f=f: f(margin(x, c, k)), lp, h=1e-5)
+            push = minus_slope(margin(lp, c, const)) * c * np.array([1, -1])
+            np.testing.assert_allclose(push, exact, atol=1e-6, rtol=1e-6)
+        for sign in (1, -1):
+
+            def kto(lp, ref=ref, beta=beta, sign=sign):
+                return 1 - win(sign * beta * (lp[0] - ref[0] - 0.3))
+
+            x = beta * (lp[0] - ref[0] - 0.3)
+            exact = -num_grad(kto, lp[:1], h=1e-5)
+            assert exact[0] == pytest.approx(sign * beta * win(x) * (1 - win(x)), abs=1e-8)
+
+        def orpo(lp, size=size, lam=lam):
+            p = np.exp(lp / size)
+            odds = np.log(p / (1 - p))
+            return -lp[0] / size[0] - lam * np.log(win(odds[0] - odds[1]))
+
+        p = np.exp(lp / size)
+        odds = p / (1 - p)
+        wrong = 1 - win(np.log(odds[0] / odds[1]))
+        push = np.array([1 + lam * wrong / (1 - p[0]), -lam * wrong / (1 - p[1])]) / size
+        np.testing.assert_allclose(push, -num_grad(orpo, lp, h=1e-5), atol=1e-6)
+
+
+def test_E4_1_cau_khong_co_trong_du_lieu():
+    rng, beta = np.random.default_rng(58), 0.7
+    ref, r, wins = random_dist(rng, 4), rng.normal(size=4), random_wins(rng)
+    wins[3], wins[:, 3] = 0, 0
+    rest = (ref[:3] * np.exp(r[:3] / beta)).sum()
+    for q in (1e-6, 0.2, 0.5, 0.999):
+        other = np.append(r[:3], beta * np.log(q * rest / ((1 - q) * ref[3])))
+        assert comparison_loss(wins, other) == pytest.approx(comparison_loss(wins, r))
+        assert softmax(np.log(ref) + other / beta)[3] == pytest.approx(q)
+
+
+def test_E4_2_online_dpo_la_policy_gradient():
+    for seed in range(5):
+        rng, beta = np.random.default_rng(59 + seed), 0.7
+        model, scores = shared_model(rng)
+        old, theta = rng.normal(size=3), rng.normal(size=3)
+        upper = np.triu(rng.uniform(size=(4, 4)), 1)
+        w = upper + np.tril(1 - upper.T, -1) + 0.5 * np.eye(4)
+        for now in (theta, old):
+            pi, g = model(now), scores(now)
+            r = implicit(pi, model(old), beta)
+            p_hat = win(r[:, None] - r[None, :])
+            push = np.zeros(3)
+            for a, b in product(range(4), repeat=2):
+                chosen_a = beta * (1 - p_hat[a, b]) * (g[a] - g[b])
+                chosen_b = beta * (1 - p_hat[b, a]) * (g[b] - g[a])
+                push += pi[a] * pi[b] * (w[a, b] * chosen_a + (1 - w[a, b]) * chosen_b)
+            gap = w @ pi - p_hat @ pi
+            np.testing.assert_allclose(push, 2 * beta * (pi * gap) @ g, atol=1e-12)
+        np.testing.assert_allclose(p_hat @ pi, 0.5, atol=1e-12)
+
+
+def groups(pi, size):
+    """Mọi nhóm câu trả lời có thứ tự, kèm xác suất."""
+    for y in product(range(len(pi)), repeat=size):
+        yield np.array(y), float(np.prod(pi[list(y)]))
+
+
+def loo(r):
+    return r - (r.sum() - r) / (len(r) - 1)
+
+
+def moments(pi, r, size, weight):
+    """Trung bình và tổng phương sai của (1/G) sum weight_i * grad log pi(y_i)."""
+    eye, first, second = np.eye(len(pi)), 0, 0
+    for y, p in groups(pi, size):
+        step = weight(r[y]) @ (eye[y] - pi) / size
+        first, second = first + p * step, second + p * step @ step
+    return first, second - first @ first
+
+
+def test_F1_1_rloo_khong_chech():
+    rng = np.random.default_rng(0)
+    for size in (2, 3, 4):
+        pi, r = random_dist(rng, 3), rng.normal(size=3)
+        mean, _ = moments(pi, r, size, loo)
+        np.testing.assert_allclose(mean, pi * (r - pi @ r), atol=1e-12)
+
+
+def test_F1_2_cai_gia_cua_viec_uoc_luong():
+    cases = [(np.array([0.5, 0.3, 0.2]), np.array([0.0, 1.0, 0.0]))]
+    rng = np.random.default_rng(1)
+    cases += [(random_dist(rng, 3), rng.normal(size=3)) for _ in range(3)]
+    for pi, r in cases:
+        mean = pi @ r
+        spread = pi @ (r - mean) ** 2 * (pi @ ((np.eye(3) - pi) ** 2).sum(axis=1))
+        grad = pi * (r - mean)
+        for size in (2, 3, 4):
+            _, ours = moments(pi, r, size, loo)
+            _, known = moments(pi, r, size, lambda x, m=mean: x - m)
+            assert ours - known == pytest.approx((spread + grad @ grad) / (size * (size - 1)))
+    assert moments(*cases[0], 4, loo)[1] == pytest.approx(0.0365, abs=5e-5)
+
+
+def test_F1_3_rloo_theo_tung_cap():
+    rng = np.random.default_rng(2)
+    for size in (2, 5, 8):
+        r, g = rng.normal(size=size), rng.normal(size=(size, 4))
+        pairs = sum((r[i] - r[j]) * (g[i] - g[j]) for i in range(size) for j in range(i + 1, size))
+        np.testing.assert_allclose(loo(r) @ g / size, pairs / (size * (size - 1)))
+
+
+def test_F2_1_tru_trung_binh_ca_nhom():
+    rng = np.random.default_rng(3)
+    for size in (2, 4, 16):
+        r = rng.normal(size=size)
+        np.testing.assert_allclose(r - r.mean(), (size - 1) / size * loo(r))
+    pi, r = random_dist(rng, 3), rng.normal(size=3)
+    mean, _ = moments(pi, r, 4, lambda x: x - x.mean())
+    np.testing.assert_allclose(mean, 0.75 * pi * (r - pi @ r), atol=1e-12)
+
+
+def test_F2_2_khoan_phat_trong_loss_doi_chieu_kl():
+    rng = np.random.default_rng(4)
+    z, ref = rng.normal(size=5), random_dist(rng, 5)
+    pi = softmax(z)
+    rho = ref / pi
+    assert pi @ (rho - np.log(rho) - 1) == pytest.approx(kl(pi, ref))
+    sampled = (pi * (1 - rho)) @ (np.eye(5) - pi)
+    np.testing.assert_allclose(sampled, num_grad(lambda x: kl(ref, softmax(x)), z), atol=1e-7)
+    assert np.abs(sampled - num_grad(lambda x: kl(softmax(x), ref), z)).max() > 0.01
+
+
+def test_diem_dung_cua_grpo_o_bai_F2():
+    ref, r = np.array([0.5, 0.3, 0.2]), np.array([0.0, 1.0, 0.0])
+    for with_std, stop in ((False, [0.323, 0.548, 0.129]), (True, [0.186, 0.739, 0.075])):
+        z = np.log(ref)
+        for _ in range(4000):
+            pi = softmax(z)
+            adv = r - pi @ r
+            if with_std:
+                adv = adv / np.sqrt(pi @ adv**2)
+            weight = adv - (1 - ref / pi)
+            z = z + 0.5 * pi * (weight - pi @ weight)
+        np.testing.assert_allclose(softmax(z), stop, atol=6e-4)
+
+
+def test_F3_1_chia_cho_do_dai():
+    rng = np.random.default_rng(5)
+    pi, length = random_dist(rng, 4), np.array([10, 100, 40, 7])
+    adv = np.array([-0.58, -0.58, 1.73, 0.4])
+    step = (pi * adv / length) @ (np.eye(4) - pi)
+    np.testing.assert_allclose(step, pi * (adv / length - pi @ (adv / length)))
+    gap = step[1] / pi[1] - step[0] / pi[0]
+    assert gap == pytest.approx(-0.58 * (1 / 100 - 1 / 10)) and gap > 0
+
+    pi, length = np.array([0.25, 0.375, 0.375]), np.array([40, 10, 100])
+    adv = np.array([np.sqrt(3), -1 / np.sqrt(3), -1 / np.sqrt(3)])
+    assert pi @ adv == pytest.approx(0)
+    for divide, table in ((40, [0.011, -0.005, -0.005]), (length, [0.014, -0.017, 0.003])):
+        step = (pi * adv / divide) @ (np.eye(3) - pi)
+        np.testing.assert_allclose(step, table, atol=5e-4)
+
+
+def std_factor(p, size):
+    return sum(
+        comb(size, k) * p**k * (1 - p) ** (size - k) * np.sqrt(k * (size - k)) / size
+        for k in range(size + 1)
+    ) / (p * (1 - p))
+
+
+def test_F3_2_he_so_do_chia_do_lech_chuan():
+    def standard(r):
+        return (r - r.mean()) / r.std() if r.std() > 0 else 0 * r
+
+    rng = np.random.default_rng(6)
+    r = np.array([0.0, 1.0, 1.0])
+    for size in (2, 3, 4):
+        pi = random_dist(rng, 3)
+        mean, _ = moments(pi, r, size, standard)
+        factor = std_factor(pi @ r, size)
+        np.testing.assert_allclose(mean, factor * pi * (r - pi @ r), atol=1e-12)
+    for p in (0.01, 0.1, 0.5, 0.9):
+        assert std_factor(p, 2) == pytest.approx(1)
+        for size in (2, 4, 16, 64):
+            assert std_factor(p, size) <= np.sqrt(size - 1) + 1e-12
+        assert std_factor(p, 1000) == pytest.approx(1 / np.sqrt(p * (1 - p)), rel=0.03)
+
+
+def token_model(rng, length, size=2):
+    """Xác suất có điều kiện cho mọi phần đang viết dở: dict từ prefix tới phân phối."""
+    prefixes = [y for t in range(length) for y in product(range(size), repeat=t)]
+    return {prefix: random_dist(rng, size) for prefix in prefixes}
+
+
+def token_probs(model, y):
+    return np.array([model[y[:t]][y[t]] for t in range(len(y))])
+
+
+def test_F4_1_ti_so_tung_token_sua_mot_token():
+    rng = np.random.default_rng(7)
+    old, new = token_model(rng, 3), token_model(rng, 3)
+    f = {y: rng.normal() for y in product(range(2), repeat=3)}
+    for t in range(3):
+        left = right = 0
+        for y, value in f.items():
+            before, after = token_probs(old, y), token_probs(new, y)
+            left += before.prod() * after[t] / before[t] * value
+            mixed = before.copy()
+            mixed[t] = after[t]
+            right += mixed.prod() * value
+        assert left == pytest.approx(right)
+    assert 0.6 * 0.9 / 0.75 == pytest.approx(0.72) and 0.6 * 0.6 / 0.8 == pytest.approx(0.45)
+
+
+def test_F4_2_ba_tinh_chat_cua_ti_so_gspo():
+    rng = np.random.default_rng(8)
+    for length in (2, 4):
+        old, new = token_model(rng, length), token_model(rng, length)
+        mean = 0
+        for y in product(range(2), repeat=length):
+            w = token_probs(new, y) / token_probs(old, y)
+            s = w.prod() ** (1 / length)
+            assert w.min() - 1e-12 <= s <= w.max() + 1e-12
+            mean += token_probs(old, y).prod() * s
+        assert mean < 1
+    z, y, old_p = rng.normal(size=(3, 4)), np.array([0, 2, 1]), np.array([0.2, 0.5, 0.3])
+
+    def ratio(flat):
+        p = np.array([softmax(row)[a] for row, a in zip(flat.reshape(3, 4), y, strict=True)])
+        return (p / old_p).prod() ** (1 / 3)
+
+    score = np.array([np.eye(4)[a] - softmax(row) for row, a in zip(z, y, strict=True)])
+    np.testing.assert_allclose(
+        num_grad(ratio, z.ravel()), ratio(z.ravel()) / 3 * score.ravel(), atol=1e-7
+    )
+
+
+def entropy(p):
+    return float(-(p * np.log(p)).sum())
+
+
+def test_F5_1_entropy_sau_mot_buoc_nho():
+    rng = np.random.default_rng(9)
+    z, direction = rng.normal(size=5), rng.normal(size=5)
+    pi = softmax(z)
+    slope = -(pi @ (np.log(pi) * direction) - (pi @ np.log(pi)) * (pi @ direction))
+    errors = []
+    for h in (1e-2, 1e-3):
+        errors.append(abs(entropy(softmax(z + h * direction)) - entropy(pi) - h * slope))
+    assert errors[1] < errors[0] / 90
+
+
+def test_F5_2_chan_trong_so():
+    rng = np.random.default_rng(10)
+    for cap in (0.5, 1, 2, 10):
+        mu, pi, f = random_dist(rng, 5), random_dist(rng, 5), rng.normal(size=5)
+        w = np.minimum(pi / mu, cap)
+        bias = np.maximum(pi - cap * mu, 0) @ f
+        assert mu @ (w * f) == pytest.approx(pi @ f - bias)
+        assert mu @ (w * f) ** 2 <= cap * (pi @ f**2) + 1e-12
+
+
+def test_F6_1_distillation_la_policy_gradient():
+    rng = np.random.default_rng(11)
+    z, teacher = rng.normal(size=5), random_dist(rng, 5)
+    pi = softmax(z)
+    step = (pi * np.log(teacher / pi)) @ (np.eye(5) - pi)
+    np.testing.assert_allclose(step, -num_grad(lambda x: kl(softmax(x), teacher), z), atol=1e-7)
+
+
+def test_F6_2_rl_co_phat_kl_la_bat_chuoc_mo_hinh_tot_nhat():
+    rng = np.random.default_rng(12)
+    for beta in (0.1, 1, 3):
+        ref, pi, r = random_dist(rng, 6), random_dist(rng, 6), rng.normal(size=6)
+        value = beta * np.log(ref @ np.exp(r / beta))
+        best = ref * np.exp((r - value) / beta)
+        assert pi @ r - beta * kl(pi, ref) == pytest.approx(value - beta * kl(pi, best))
+
+
+def test_G1_1_moi_buoc_la_sft_tren_du_lieu_da_can_lai():
+    rng = np.random.default_rng(13)
+    for _ in range(5):
+        mu, pi, w = random_dist(rng, 4), random_dist(rng, 4), rng.normal(size=4)
+        step = (mu * w) @ (np.eye(4) - pi)
+        np.testing.assert_allclose(step, mu * w - (mu @ w) * pi, atol=1e-12)
+        w = np.abs(w)
+        c = mu @ w
+        q = mu * w / c
+        assert q.min() >= 0 and q.sum() == pytest.approx(1)
+        np.testing.assert_allclose((mu * w) @ (np.eye(4) - pi), c * (q - pi), atol=1e-12)
+
+
+def test_G1_2_diem_dung_khi_mau_lay_tu_mo_hinh():
+    rng = np.random.default_rng(14)
+    ref, r = random_dist(rng, 4), rng.normal(size=4)
+    teacher, beta = random_dist(rng, 4), 0.7
+    best = ref * np.exp(r / beta)
+    best /= best.sum()
+    for pi, w in (
+        (best, r - beta * np.log(best / ref)),
+        (teacher, np.log(teacher / teacher)),
+        (ref, np.full(4, 3.0)),
+    ):
+        np.testing.assert_allclose(pi * (w - pi @ w), 0, atol=1e-12)
+    w = np.array([1.0, 1.0, 1.0, 1.1])
+    assert np.abs(ref * (w - ref @ w)).max() > 1e-3
+    pi = np.array([0.323, 0.548, 0.129])
+    np.testing.assert_allclose(
+        np.array([0.5, 0.3, 0.2]) / (1 + pi[1] - np.array([0, 1, 0])), pi, atol=1e-3
+    )
+
+
+def test_G2_1_can_bao_nhieu_mau():
+    for p, need in ((0.3, 9), (0.1, 29), (0.01, 299), (0.001, 2995)):
+        assert int(np.ceil(np.log(0.05) / np.log(1 - p))) == need
+        assert (1 - p) ** need <= 0.05 < (1 - p) ** (need - 1)
+
+
+def test_G2_2_so_hai_mo_hinh_tren_cung_bo_cau_hoi():
+    p = np.array([0.56, 0.06, 0.04, 0.34])  # cùng đúng, chỉ mới, chỉ cũ, cùng sai
+    new, old = np.array([1, 1, 0, 0]), np.array([1, 0, 1, 0])
+    var = p @ (new - old) ** 2 - (p @ (new - old)) ** 2
+    assert var == pytest.approx(0.06 + 0.04 - 0.02**2)
+    apart = 0.62 * 0.38 + 0.60 * 0.40
+    cov = p @ (new * old) - 0.62 * 0.60
+    assert apart - var == pytest.approx(2 * cov)
+    assert np.sqrt([var / 500, apart / 500]) == pytest.approx([0.014, 0.031], abs=5e-4)
+
+
+def test_bai_cuoi_khoa_dung_o_dau():
+    path = ROOT / "thuc-hanh" / "g3_ba_giai_thuat.py"
+    spec = importlib.util.spec_from_file_location("g3", path)
+    g = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(g)
+    z_ref = np.random.default_rng(1).normal(scale=0.7, size=(13, 3))
+    ref = g.xac_suat(z_ref)
+    best = ref * np.exp(g.DIEM / g.BETA)
+    best /= best.sum()
+    assert ref.sum() == pytest.approx(1) and best @ g.DIEM == pytest.approx(0.692, abs=5e-4)
+    for run, right, gap in ((g.ppo, 0.692, 1e-4), (g.dpo, 0.703, 0.01), (g.grpo, 0.619, 0.04)):
+        p = g.xac_suat(run(z_ref))
+        assert p @ g.DIEM == pytest.approx(right, abs=2e-3)
+        assert kl(p, best) < gap
+    for scale, in_loss, right in ((7 / 8, 0, 0.636), (1, 1, 0.661), (7 / 8, 1, 0.625)):
+        z, logp_ref = z_ref, g.logp_token(z_ref)
+        for _ in range(3000):  # hướng trung bình chính xác, cộng qua cả 27 câu
+            p, logp = g.xac_suat(z), g.logp_token(z)
+            reward = g.DIEM - (1 - in_loss) * g.BETA / scale * (logp - logp_ref).sum(axis=1)
+            weight = scale * (reward - p @ reward)[:, None]
+            weight = weight - in_loss * g.BETA * (1 - np.exp(logp_ref - logp))
+            z = g.cap_nhat(z, np.arange(27), 27 * p[:, None] * weight, 0.5)
+        assert g.xac_suat(z) @ g.DIEM == pytest.approx(right, abs=6e-4)
+    page = (ROOT / "docs/g-tong-hop/03-bai-cuoi-khoa.md").read_text()
+    source = path.read_text()
+    for name in ("dpo", "grpo", "ppo", "cap_nhat"):
+        body = re.search(rf"^def {name}\(.*?\n    return [^\n]*", source, re.S | re.M).group()
+        lines = [line.split("#")[0].strip() for line in body.splitlines()]
+        assert all(line in page for line in lines if line and '"""' not in line), name
+
+
 def test_dinh_ly_va_test_di_cung_nhau():
     docs = "\n".join(p.read_text() for p in PAGES)
     stated = re.findall(r'!!! theorem "(?:Định lý|Mệnh đề) (\w+)\.(\d+)', docs)
@@ -876,11 +1408,13 @@ def test_dinh_ly_va_test_di_cung_nhau():
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.stem)
 def test_code_va_van_phong(page):
     text = page.read_text()
+    scope = {}  # các đoạn code trong một trang nối tiếp nhau
     for block in re.findall(r"^```python\n(.*?)^```", text, re.S | re.M):
         with contextlib.redirect_stdout(io.StringIO()):
-            exec(compile(block, str(page), "exec"), {})
+            exec(compile(block, str(page), "exec"), scope)
     assert "\u2014" not in text
     assert not re.search(r"\btôi\b", text, re.I)
     assert not re.search(AVOID, text, re.I)
     exercises = re.findall(r"^\d\. \*\*\((?:Cơ bản|Trung bình|Khó)[^)]*\)\*\*", text, re.M)
-    assert len(exercises) == text.count('??? success "Lời giải"') > 0
+    assert len(exercises) == text.count('??? success "Lời giải"')
+    assert exercises or page.name == "phu-luc.md"
