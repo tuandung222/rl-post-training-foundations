@@ -98,7 +98,7 @@ Vì vậy trong paper, bạn sẽ thấy tác giả viết $\pi(y\mid x)$ cho c�
 | Chấm điểm | mọi token nhận chung một điểm: RLOO, GRPO | mỗi token có thể nhận một điểm riêng: PPO có critic (bài C2) |
 | Dùng lại mẫu của mô hình cũ | một tỉ số xác suất cho cả câu: GSPO | mỗi token một tỉ số riêng: PPO, GRPO (bài C5) |
 
-Dòng thứ hai cần giải thích thêm. Sau vài lần cập nhật, mô hình đã đổi, mà ta vẫn muốn học tiếp từ những câu do mô hình **cũ** viết. Muốn vậy, mỗi câu phải được nhân thêm tỉ số $\frac{\text{xác suất theo mô hình mới}}{\text{xác suất theo mô hình cũ}}$. Tính tỉ số cho cả câu hay cho từng token thì khác nhau nhiều: mỗi token chỉ lệch 1%, tỉ số $1.01$, thì một câu 100 token có tỉ số $1.01^{100}\approx2.7$. Bài F4 bàn riêng về chỗ này.
+Dòng thứ hai cần giải thích thêm. Sau vài lần cập nhật, mô hình đã đổi, mà ta vẫn muốn học tiếp từ những câu do mô hình **cũ** viết. Muốn vậy, mỗi câu phải được nhân thêm tỉ số $\frac{\text{xác suất theo mô hình mới}}{\text{xác suất theo mô hình cũ}}$. Tính tỉ số cho cả câu hay cho từng token thì khác nhau nhiều: mỗi token chỉ lệch 1%, tỉ số $1.01$, thì một câu 100 token có tỉ số $1.01^{100}\approx2.7$. [Bài F4](../f-grpo/04-gspo.md) bàn riêng về chỗ này.
 
 So với một trò chơi thông thường, LLM còn có ba điểm khác:
 
@@ -145,13 +145,13 @@ RL thì có điểm. Câu sai được 0 điểm, nên nếu không bị phạt 
     2. Hai cách chỉ khác nhau khi ta chấm điểm riêng cho từng token hoặc dùng lại mẫu cũ: một con số cho cả câu, hay mỗi token một con số.
     3. SFT là maximum likelihood: nó học ra tần suất trong dữ liệu, kể cả phần sai.
 
-**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo là [D2](02-reward-model.md): con người chỉ nói "câu này hơn câu kia" thì lấy điểm ở đâu ra. Nếu bạn đi đường GRPO trong [đề cương](../de-cuong.md) thì bài tiếp theo là F1.
+**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo là [D2](02-reward-model.md): con người chỉ nói "câu này hơn câu kia" thì lấy điểm ở đâu ra. Nếu bạn đi đường GRPO trong [đề cương](../de-cuong.md) thì bài tiếp theo là [F1](../f-grpo/01-rloo.md).
 
 ---
 
 ## 6. Câu càng dài, đạo hàm càng dao động
 
-*Dùng lại ở bài F3 và F4.*
+*Dùng lại ở bài F3.*
 
 Lấy một trường hợp cực đoan: mỗi token là một lần chọn giữa hai lựa chọn 50/50, và mọi token dùng chung một logit $\theta$. Theo bài A2, mỗi token góp vào $\nabla\log\pi$ một số $+0.5$ hoặc $-0.5$.
 

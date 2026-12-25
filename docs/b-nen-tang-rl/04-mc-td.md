@@ -109,7 +109,7 @@ Vậy cách nào tốt hơn? Mỗi cách có một điểm yếu.
 
 Đáp án câu dự đoán thứ hai: **đánh giá sau mỗi bước** dao động ít hơn. Với việc dài 100 bước, phương sai của **đích** nhỏ hơn 100 lần. Con số học được cũng dao động ít hơn, nhưng không tới mức đó, vì $V(s')$ cũng đang được học nên cũng dao động. Chạy mô phỏng với $\alpha=0.1$ thì phương sai của nó nhỏ hơn khoảng 9 lần.
 
-Bảng trên giả sử bước nào cũng có điểm may rủi. Nếu chỉ có một điểm 0 hoặc 1 ở cuối, như với LLM, thì phương sai của $G$ không quá $0.25$ dù việc dài bao nhiêu. Khi đó khó khăn của MC nằm ở chỗ khác: chỉ có một con số để chia công cho rất nhiều bước (mục 5).
+Bảng trên giả sử bước nào cũng có điểm may rủi. Nếu chỉ có một điểm 0 hoặc 1 ở cuối, như với LLM, thì phương sai của $G$ không quá $0.25$ dù việc dài bao nhiêu. Khi đó khó khăn của MC nằm ở chỗ khác: chỉ có một con số để chấm điểm cho rất nhiều bước (mục 5).
 
 **TD có thể chệch.** Đích của nó dùng $V(s')$, là một con số đang đoán. Nếu $V(s')$ đoán cao hơn thật $0.2$ thì đích cũng cao hơn $0.2$ (với $\gamma=1$), dù lấy bao nhiêu mẫu. MC không mắc lỗi này, vì nó chỉ dùng điểm thật.
 

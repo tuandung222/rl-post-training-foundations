@@ -103,7 +103,7 @@ Lấy trung bình riêng của từng câu hỏi ở đâu ra? Có ba cách hay 
 | Hỏi cùng một câu nhiều lần, lấy trung bình nhóm (bài F1, F2) | Riêng cho từng câu hỏi, không cần mạng phụ | Phải sinh nhiều câu trả lời cho mỗi câu hỏi |
 | Một mạng đoán điểm trung bình, gọi là **critic** | Dùng được cả ở giữa câu | Nuôi thêm một mạng, và nó có thể đoán sai |
 
-Trung bình nhóm có một chỗ cần cẩn thận: nó chứa cả điểm của câu đang xét, nên không hẳn là chốt trước. Bài F1 và F2 xử lý chuyện này.
+Trung bình nhóm có một chỗ cần cẩn thận: nó chứa cả điểm của câu đang xét, nên không hẳn là chốt trước. Bài [F1](../f-grpo/01-rloo.md) và [F2](../f-grpo/02-grpo.md) xử lý chuyện này.
 
 Phần còn lại của bài nói về critic. Đó là một mạng nhận câu hỏi và trả về một con số $V(s)$. Dạy nó thế nào để con số đó thành điểm **trung bình**? Chỉ cần bắt nó đoán điểm của từng câu trả lời, và phạt theo **bình phương** sai số.
 
