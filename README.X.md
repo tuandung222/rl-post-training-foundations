@@ -12,7 +12,7 @@ Các giải thuật post-training được tính tay trên cùng một ví dụ 
 
 ## Tiến độ
 
-Lộ trình có 35 bài, chi tiết ở [đề cương](de-cuong.md). Đã viết 17 bài:
+Lộ trình có 35 bài, chi tiết ở [đề cương](de-cuong.md). Đã viết 22 bài:
 
 | Bài | Tự suy ra được |
 |---|---|
@@ -33,6 +33,11 @@ Lộ trình có 35 bài, chi tiết ở [đề cương](de-cuong.md). Đã viế
 | [C3. GAE](docs/c-policy-gradient/03-gae.md) | $\hat A_t=\delta_t+\gamma\lambda\hat A_{t+1}$ |
 | [C4. Bước dài bao nhiêu thì an toàn](docs/c-policy-gradient/04-trpo.md) | Fisher là độ cong của KL, và bước tốt nhất trong một giới hạn KL |
 | [C5. PPO](docs/c-policy-gradient/05-ppo.md) | Loss của PPO, và khi nào phép clip làm đạo hàm bằng 0 |
+| [D1. LLM là một policy](docs/d-rl-cho-llm/01-llm-la-policy.md) | Hiểu theo cả câu hay từng token thì đạo hàm như nhau; SFT học ra tần suất |
+| [D2. Reward model](docs/d-rl-cho-llm/02-reward-model.md) | Học điểm từ so sánh là logistic regression |
+| [D3. RL có phạt KL](docs/d-rl-cho-llm/03-phat-kl.md) | Giá trị tốt nhất $\beta\log\mathbb E_{\pi_{\text{ref}}}[e^{r/\beta}]$, và ý nghĩa của nó |
+| [D4. PPO cho LLM](docs/d-rl-cho-llm/04-ppo-cho-llm.md) | Phạt KL chia được về từng token |
+| [D5. Reward hacking](docs/d-rl-cho-llm/05-reward-hacking.md) | KL của best-of-$n$ không quá $\log n-\frac{n-1}n$ |
 
 ## Đọc trên máy
 

@@ -75,4 +75,10 @@ nav:
       - "C3. GAE": c-policy-gradient/03-gae.md
       - "C4. Bước dài bao nhiêu thì an toàn": c-policy-gradient/04-trpo.md
       - "C5. PPO": c-policy-gradient/05-ppo.md
+  - "D. Đưa RL vào LLM":
+      - "D1. LLM là một policy": d-rl-cho-llm/01-llm-la-policy.md
+      - "D2. Reward model": d-rl-cho-llm/02-reward-model.md
+      - "D3. RL có phạt KL": d-rl-cho-llm/03-phat-kl.md
+      - "D4. PPO cho LLM": d-rl-cho-llm/04-ppo-cho-llm.md
+      - "D5. Reward hacking": d-rl-cho-llm/05-reward-hacking.md
   - Đề cương: de-cuong.md

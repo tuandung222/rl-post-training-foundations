@@ -443,6 +443,150 @@ def clip_ratio() -> None:
     save(fig, "c5-ti-so")
 
 
+def token_tree() -> None:
+    fig, ax = blank(7.4, 3.1, (-0.9, 8.9), (-2.0, 2.0))
+    nodes = {
+        "bắt đầu": (0, 0),
+        "4": (3.1, 1.0),
+        "3": (3.1, -1.0),
+        "2": (6.2, 1.5),
+        "1": (6.2, 0.5),
+        " 2": (6.2, -0.5),
+        " 1": (6.2, -1.5),
+    }
+    for name, (x, y) in nodes.items():
+        wide = 0.72 if name == "bắt đầu" else 0.3
+        ax.add_patch(
+            plt.Rectangle((x - wide, y - 0.26), 2 * wide, 0.52, fc="white", ec=BLUE, lw=1.6)
+        )
+        ax.text(x, y, name.strip(), ha="center", va="center")
+    for start, end, prob in (
+        ("bắt đầu", "4", "0.75"),
+        ("bắt đầu", "3", "0.25"),
+        ("4", "2", "0.8"),
+        ("4", "1", "0.2"),
+        ("3", " 2", "0.5"),
+        ("3", " 1", "0.5"),
+    ):
+        (x0, y0), (x1, y1) = nodes[start], nodes[end]
+        x0 += 0.8 if start == "bắt đầu" else 0.38
+        x1 -= 0.38
+        arrow(ax, (x0, y0), (x1, y1))
+        up = y1 > y0
+        ax.text(
+            (x0 + x1) / 2,
+            (y0 + y1) / 2 + (0.13 if up else -0.13),
+            prob,
+            ha="center",
+            va="bottom" if up else "top",
+            color=MUTED,
+            fontsize=9,
+        )
+    for y, text in ((1.5, "0.6, đúng"), (0.5, "0.15"), (-0.5, "0.125"), (-1.5, "0.125")):
+        ax.text(6.75, y, text, va="center")
+    save(fig, "d1-cay-token")
+
+
+def win_probability() -> None:
+    x = np.linspace(-3, 3.4, 200)
+    fig, ax = plt.subplots(figsize=(7.4, 3.4))
+    ax.plot(x, 1 / (1 + np.exp(-x)), color=BLUE)
+    points = (
+        (1.999 - 0.487, 0.8, "Canberra và Sydney: 8 trên 10", (0.18, -0.09)),
+        (0.487, 0.6, "Sydney và Melbourne: 6 trên 10", (0.18, -0.07)),
+        (1.999, 0.9, "Canberra và Melbourne: 9 trên 10", (-0.18, 0.05)),
+    )
+    for gap, rate, name, (dx, dy) in points:
+        ax.plot(gap, rate, "o", color=ORANGE, ms=8)
+        ax.text(gap + dx, rate + dy, name, ha="left" if dx > 0 else "right", fontsize=9)
+    ax.set(xlabel="hiệu điểm", ylabel="xác suất thắng", xlim=(-3, 4.6), ylim=(0, 1.05))
+    save(fig, "d2-sigmoid")
+
+
+def tilt(ref, score, beta) -> np.ndarray:
+    z = np.log(ref) + score / beta
+    return np.exp(z - z.max()) / np.exp(z - z.max()).sum()
+
+
+def strange_answer() -> None:
+    ref, score = np.array([0.5, 0.3, 0.199, 0.001]), np.array([0.0, 1.0, 0.0, 3.0])
+    betas = np.geomspace(4, 0.15, 200)
+    share = np.array([tilt(ref, score, b) for b in betas])
+    fig, ax = plt.subplots(figsize=(7.4, 3.4))
+    ax.plot(betas, share[:, 1], color=BLUE)
+    ax.plot(betas, share[:, 3], color=ORANGE)
+    ax.axvline(2 / np.log(300), color=MUTED, lw=1.2, ls="--")
+    ax.text(0.95, 0.6, "Canberra", ha="center")
+    ax.text(0.195, 0.8, "câu lạ", ha="center")
+    ax.set(xscale="log", xlabel="mức phạt β", ylabel="xác suất ở mô hình tốt nhất")
+    ax.set(xlim=(4, 0.15), ylim=(0, 1.02))
+    ax.set_xticks([4, 2, 1, 0.5, 0.35, 0.2], ["4", "2", "1", "0.5", "0.35", "0.2"])
+    ax.minorticks_off()
+    save(fig, "d3-cau-la")
+
+
+def penalised_training() -> None:
+    ref, r, steps = np.array([0.5, 0.3, 0.2]), np.array([0.0, 1.0, 0.0]), 60
+    fig, ax = plt.subplots(figsize=(7.4, 3.6))
+    for beta, color in ((0, ORANGE), (0.5, BLUE), (1, AQUA), (5, MUTED)):
+        z, history = np.log(ref), []
+        for _ in range(steps + 1):
+            pi = np.exp(z) / np.exp(z).sum()
+            history.append(pi[1])
+            after_fee = r - beta * np.log(pi / ref)
+            z = z + 0.5 * pi * (after_fee - pi @ after_fee)
+        ax.plot(history, color=color)
+        ax.text(steps + 1, history[-1], f"β = {beta}" if beta else "không phạt", va="center")
+        if beta:
+            goal = tilt(ref, r, beta)[1]
+            ax.plot([0, steps], [goal, goal], color=color, lw=1, ls=":")
+            print("β", beta, "sau 60 bước", round(history[-1], 3), "đích", round(goal, 3))
+    ax.set(xlabel="bước huấn luyện", ylabel="xác suất Canberra", xlim=(0, steps), ylim=(0.2, 1.02))
+    save(fig, "d3-huan-luyen")
+
+
+def four_networks() -> None:
+    fig, ax = blank(8.4, 3.6, (-1.3, 10.1), (-2.15, 2.45))
+    boxes = (
+        (0, 0, "Policy", "viết câu trả lời", BLUE),
+        (4.4, 1.7, "Reward model", "chấm cả câu", MUTED),
+        (4.4, 0, "Bản gốc", "tính phí từng token", MUTED),
+        (4.4, -1.7, "Critic", "đoán điểm về sau", BLUE),
+        (8.8, 0, "Advantage", "cho từng token", GRID),
+    )
+    for x, y, name, note, color in boxes:
+        ax.add_patch(
+            plt.Rectangle((x - 1.2, y - 0.42), 2.4, 0.84, fc="white", ec=color, lw=2.2, zorder=3)
+        )
+        ax.text(x, y + 0.13, name, ha="center", va="center", fontsize=10.5, zorder=4)
+        ax.text(x, y - 0.19, note, ha="center", va="center", fontsize=8.5, color=MUTED, zorder=4)
+    for y in (1.7, 0, -1.7):
+        arrow(ax, (1.25, y * 0.15), (3.15, y))
+        arrow(ax, (5.65, y), (7.55, y * 0.15))
+    ax.plot([8.8, 8.8, 0], [0.45, 2.38, 2.38], color=BLUE, lw=1.4)
+    arrow(ax, (0, 2.38), (0, 0.47), BLUE)
+    ax.text(2.1, 2.2, "cập nhật policy", color=MUTED, fontsize=9, ha="center", va="top")
+    save(fig, "d4-bon-mang")
+
+
+def best_of_n() -> None:
+    ref, score, quality = (np.array(x) for x in ([0.5, 0.49, 0.01], [0, 1, 2], [0, 1, 0]))
+    n = np.unique(np.geomspace(1, 256, 80).round())
+    top = np.cumsum(ref)
+    chosen = np.array([top**k - np.append(0, top[:-1]) ** k for k in n])
+    fig, ax = plt.subplots(figsize=(7.4, 3.5))
+    for values, name, color in (
+        (chosen @ score, "điểm reward model", ORANGE),
+        (chosen @ quality, "chất lượng thật", BLUE),
+    ):
+        ax.plot(n, values, color=color)
+        ax.text(275, values[-1], name, va="center")
+    ax.set(xscale="log", xlabel="số câu sinh ra n", xlim=(1, 256), ylim=(0, 2.05))
+    ax.set_xticks([1, 4, 16, 64, 256], ["1", "4", "16", "64", "256"])
+    ax.minorticks_off()
+    save(fig, "d5-best-of-n")
+
+
 if __name__ == "__main__":
     three_answers()
     sample_mean()
@@ -462,3 +606,9 @@ if __name__ == "__main__":
     logit_steps()
     clip_objective()
     clip_ratio()
+    token_tree()
+    win_probability()
+    strange_answer()
+    penalised_training()
+    four_networks()
+    best_of_n()

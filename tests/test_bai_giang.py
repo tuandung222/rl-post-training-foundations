@@ -602,6 +602,269 @@ def test_C5_2_trong_so_cua_ppo():
     assert clipped > 20
 
 
+def sentence_policy(rng, words=3, longest=3, width=4):
+    """Policy viết từng token, token cuối của từ vựng nghĩa là hết câu.
+
+    Câu dài ngắn khác nhau. Mọi chỗ viết dở dùng chung một vector tham số.
+    """
+    end = words - 1
+    prefixes = [p for t in range(longest) for p in product(range(end), repeat=t)]
+    feature = {p: rng.normal(size=(words, width)) for p in prefixes}
+    sentences = [
+        (*p, a) for p in prefixes for a in range(words) if a == end or len(p) == longest - 1
+    ]
+
+    def token(theta, prefix):
+        return softmax(feature[prefix] @ theta)
+
+    def whole(theta):
+        return np.array(
+            [np.prod([token(theta, y[:t])[y[t]] for t in range(len(y))]) for y in sentences]
+        )
+
+    def scores(theta):
+        """Đạo hàm của log xác suất từng token: câu x vị trí x tham số, câu ngắn thêm số 0."""
+        out = np.zeros((len(sentences), longest, width))
+        for i, y in enumerate(sentences):
+            for t in range(len(y)):
+                here = feature[y[:t]]
+                out[i, t] = here[y[t]] - token(theta, y[:t]) @ here
+        return out
+
+    return sentences, token, whole, scores, rng.normal(size=width)
+
+
+def test_D1_1_ca_cau_hay_tung_token():
+    rng = np.random.default_rng(31)
+    sentences, _, whole, scores, theta = sentence_policy(rng)
+    prob, r = whole(theta), rng.normal(size=len(sentences))
+    assert prob.sum() == pytest.approx(1)
+    assert {len(y) for y in sentences} == {1, 2, 3}
+    for i in range(len(sentences)):
+        numeric = num_grad(lambda t, i=i: np.log(whole(t)[i]), theta)
+        np.testing.assert_allclose(scores(theta)[i].sum(axis=0), numeric, atol=1e-7)
+    exact = num_grad(lambda t: whole(t) @ r, theta)
+    np.testing.assert_allclose((prob * r) @ scores(theta).sum(axis=1), exact, atol=1e-7)
+
+
+def test_D1_2_sft_hoc_ra_tan_suat():
+    rng = np.random.default_rng(32)
+    q = np.append(random_dist(rng, 4), 0.0)
+
+    def loss(p):
+        return -(q[:4] * np.log(p[:4])).sum()
+
+    assert all(loss(random_dist(rng, 5)) > loss(q) for _ in range(500))
+    z = np.zeros(5)
+    for _ in range(20_000):
+        z += 0.5 * (q - softmax(z))
+    np.testing.assert_allclose(softmax(z), q, atol=1e-3)
+
+
+def test_D1_3_dao_dong_cong_don_theo_token():
+    rng = np.random.default_rng(33)
+    _, _, whole, scores, theta = sentence_policy(rng)
+    prob, each = whole(theta), scores(theta)
+    together = prob @ (each.sum(axis=1) ** 2).sum(axis=1)
+    assert together == pytest.approx((prob @ (each**2).sum(axis=2)).sum())
+
+
+def win(gap):
+    return 1 / (1 + np.exp(-gap))
+
+
+def test_D2_1_diem_chi_xac_dinh_toi_hang_so():
+    r = np.random.default_rng(34).normal(size=5)
+
+    def table(x):
+        return win(x[:, None] - x[None, :])
+
+    np.testing.assert_allclose(table(r), table(r + 7.3), atol=1e-12)
+    gap = np.log(table(r) / (1 - table(r)))
+    np.testing.assert_allclose(gap[:, 0], r - r[0], atol=1e-9)
+
+
+def test_D2_2_hoc_diem_tu_so_sanh():
+    rng = np.random.default_rng(35)
+    wins = rng.integers(1, 9, size=(4, 4)) * (1.0 - np.eye(4))
+
+    def loss(r):
+        return -(wins * np.log(win(r[:, None] - r[None, :]))).sum()
+
+    def push(r):
+        return (wins - (wins + wins.T) * win(r[:, None] - r[None, :])).sum(axis=1)
+
+    r = rng.normal(size=4)
+    np.testing.assert_allclose(-num_grad(loss, r), push(r), atol=1e-6)
+    for _ in range(5000):
+        r = r + 0.02 * push(r)
+    np.testing.assert_allclose(push(r), 0, atol=1e-8)
+    assert all(loss(r + rng.normal(size=4)) > loss(r) for _ in range(200))
+    for _ in range(200):
+        a, b = rng.normal(size=4) * 3, rng.normal(size=4) * 3
+        assert loss((a + b) / 2) <= (loss(a) + loss(b)) / 2 + 1e-9
+
+
+def test_D2_3_gumbel_cho_ra_bradley_terry():
+    x = np.linspace(-15, 40, 200_001)
+    for first, second in ((0.0, 0.0), (1.5, 0.2), (-1.0, 2.0)):
+        density = np.exp(-(x - first) - np.exp(-(x - first)))
+        below = np.exp(-np.exp(-(x - second)))
+        assert np.trapezoid(density * below, x) == pytest.approx(win(first - second), abs=1e-8)
+
+
+def after_fee(pi, ref, r, beta):
+    return r - beta * np.log(pi / ref)
+
+
+def test_D3_1_diem_sau_khi_tru_phi():
+    for seed in range(5):
+        rng = np.random.default_rng(36 + seed)
+        ref, r, beta, best, value = penalised(rng)
+        z = rng.normal(size=4)
+        pi = softmax(z)
+
+        def objective(x, ref=ref, r=r, beta=beta):
+            return softmax(x) @ after_fee(softmax(x), ref, r, beta)
+
+        exact = num_grad(objective, z)
+        got = (pi * after_fee(pi, ref, r, beta)) @ (np.eye(4) - pi)
+        np.testing.assert_allclose(got, exact, atol=1e-7)
+        np.testing.assert_allclose(after_fee(best, ref, r, beta), value, atol=1e-10)
+        others = [random_dist(rng, 4) for _ in range(100)]
+        assert min(np.ptp(after_fee(p, ref, r, beta)) for p in others) > 1e-3
+
+
+def test_D3_2_gia_tri_nam_giua_trung_binh_va_max():
+    rng = np.random.default_rng(41)
+    ref, r = random_dist(rng, 5), rng.normal(size=5)
+    betas = np.geomspace(0.02, 500, 60)
+    value = np.array([b * np.log(ref @ np.exp((r - r.max()) / b)) + r.max() for b in betas])
+    assert (value >= ref @ r - 1e-9).all()
+    assert (value <= r.max() + 1e-9).all()
+    assert (np.diff(value) <= 1e-12).all()
+    assert value[0] == pytest.approx(r.max(), abs=0.1)
+    assert value[-1] == pytest.approx(ref @ r, abs=0.01)
+
+
+def test_D3_3_thay_doi_khi_noi_muc_phat():
+    rng = np.random.default_rng(42)
+    ref, r, f, eta, h = random_dist(rng, 5), rng.normal(size=5), rng.normal(size=5), 1.3, 1e-5
+
+    def tilted(x):
+        return softmax(np.log(ref) + x * r)
+
+    def slope(g):
+        return (g(tilted(eta + h)) - g(tilted(eta - h))) / (2 * h)
+
+    pi = tilted(eta)
+    var = pi @ r**2 - (pi @ r) ** 2
+    assert slope(lambda p: p @ f) == pytest.approx(pi @ (f * r) - (pi @ f) * (pi @ r), abs=1e-7)
+    assert slope(lambda p: p @ r) == pytest.approx(var, abs=1e-7)
+    assert slope(lambda p: kl(p, ref)) == pytest.approx(eta * var, abs=1e-7)
+
+
+def test_D4_1_phat_kl_theo_tung_token():
+    rng, beta = np.random.default_rng(43), 0.7
+    sentences, token, whole, scores, theta = sentence_policy(rng)
+    old, r = rng.normal(size=4), rng.normal(size=len(sentences))
+    ref, prob = whole(old), whole(theta)
+
+    def objective(t):
+        return whole(t) @ r - beta * kl(whole(t), ref)
+
+    fee = np.zeros((len(sentences), 3))
+    for i, y in enumerate(sentences):
+        for t in range(len(y)):
+            fee[i, t] = -beta * np.log(token(theta, y[:t])[y[t]] / token(old, y[:t])[y[t]])
+        fee[i, len(y) - 1] += r[i]
+    assert prob @ fee.sum(axis=1) == pytest.approx(objective(theta))
+    later = fee[:, ::-1].cumsum(axis=1)[:, ::-1]
+    got = (prob[:, None, None] * later[:, :, None] * scores(theta)).sum(axis=(0, 1))
+    np.testing.assert_allclose(got, num_grad(objective, theta), atol=1e-7)
+
+
+def test_D4_2_tot_nhat_o_tung_token():
+    rng, beta = np.random.default_rng(44), 0.7
+    sentences, token, whole, _, theta = sentence_policy(rng)
+    r = dict(zip(sentences, rng.normal(size=len(sentences)), strict=True))
+
+    def value(prefix):
+        if prefix in r:
+            return r[prefix]
+        after = np.array([value((*prefix, a)) for a in range(3)])
+        return beta * np.log(token(theta, prefix) @ np.exp(after / beta))
+
+    def best_token(prefix):
+        after = np.array([value((*prefix, a)) for a in range(3)])
+        return token(theta, prefix) * np.exp((after - value(prefix)) / beta)
+
+    assert best_token(()).sum() == pytest.approx(1)
+    by_token = [np.prod([best_token(y[:t])[y[t]] for t in range(len(y))]) for y in sentences]
+    weight = whole(theta) * np.exp(np.array(list(r.values())) / beta)
+    np.testing.assert_allclose(by_token, weight / weight.sum(), atol=1e-10)
+    assert value(()) == pytest.approx(beta * np.log(weight.sum()))
+
+
+def test_D5_1_best_of_n():
+    rng = np.random.default_rng(45)
+    for n in (2, 3, 4):
+        ref = random_dist(rng, 4)
+        exact = np.zeros(4)
+        for draw in product(range(4), repeat=n):
+            exact[max(draw)] += np.prod(ref[list(draw)])
+        top = np.cumsum(ref)
+        np.testing.assert_allclose(exact, top**n - np.append(0, top[:-1]) ** n, atol=1e-12)
+    ref, score = random_dist(rng, 5), np.array([2.0, 0.0, 1.0, 2.0, 1.0])
+    order = np.lexsort((np.arange(5), score))
+    for n in (2, 3, 4):
+        fixed, random_tie = np.zeros(5), np.zeros(5)
+        for draw in product(range(5), repeat=n):
+            p, s = np.prod(ref[list(draw)]), score[list(draw)]
+            fixed[max(draw, key=lambda y: (score[y], y))] += p
+            tied = [y for y, x in zip(draw, s, strict=True) if x == s.max()]
+            for y in tied:
+                random_tie[y] += p / len(tied)
+        top = np.append(0, np.cumsum(ref[order]))
+        np.testing.assert_allclose(fixed[order], np.diff(top**n), atol=1e-12)
+        ratio = random_tie / ref
+        assert ratio[0] == pytest.approx(ratio[3])
+        assert ratio[2] == pytest.approx(ratio[4])
+        assert abs(fixed - random_tie).max() > 1e-3
+        for chosen in (fixed, random_tie):
+            assert kl(chosen, ref) <= np.log(n) - (n - 1) / n
+    for n in (2, 5, 40):
+        for size in (2, 6, 2000):
+            top = np.append(0, np.cumsum(random_dist(rng, size)))
+            chosen = np.diff(top**n)
+            keep = chosen > 1e-300
+            gap = (chosen[keep] * np.log(chosen[keep] / np.diff(top)[keep])).sum()
+            assert gap <= np.log(n) - (n - 1) / n + 1e-9
+        assert gap == pytest.approx(np.log(n) - (n - 1) / n, abs=0.02)
+
+
+def test_D5_2_khi_nao_chat_luong_giam():
+    rng, h = np.random.default_rng(46), 1e-5
+    ref, q, e = random_dist(rng, 6), rng.normal(size=6), rng.normal(size=6)
+
+    def quality(eta, base, good, wrong):
+        return softmax(np.log(base) + eta * (good + wrong)) @ good
+
+    pi = softmax(np.log(ref) + 0.8 * (q + e))
+    var, cov = pi @ q**2 - (pi @ q) ** 2, pi @ (q * e) - (pi @ q) * (pi @ e)
+    numeric = (quality(0.8 + h, ref, q, e) - quality(0.8 - h, ref, q, e)) / (2 * h)
+    assert numeric == pytest.approx(var + cov, abs=1e-7)
+    p_good, p_wrong = random_dist(rng, 3), random_dist(rng, 4)
+    good, wrong = np.meshgrid(rng.normal(size=3), rng.normal(size=4) * 3, indexing="ij")
+    base = np.outer(p_good, p_wrong)
+    curve = [quality(x, base.ravel(), good.ravel(), wrong.ravel()) for x in np.linspace(0, 8, 50)]
+    assert (np.diff(curve) >= -1e-12).all()
+    base, good, wrong = (np.array(x) for x in ([0.5, 0.49, 0.01], [0, 1, 0], [0, 0, 2]))
+    curve = [quality(x, base, good, wrong) for x in np.linspace(0, 8, 401)]
+    assert np.argmax(curve) * 8 / 400 == pytest.approx(np.log(50) / 2, abs=0.02)
+    assert curve[-1] < 0.05 < curve[0]
+
+
 def test_dinh_ly_va_test_di_cung_nhau():
     docs = "\n".join(p.read_text() for p in PAGES)
     stated = re.findall(r'!!! theorem "(?:Định lý|Mệnh đề) (\w+)\.(\d+)', docs)

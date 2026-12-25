@@ -151,7 +151,7 @@ Khi huấn luyện, hai con số nên nhìn: **tỉ lệ token bị clip** và *
     2. Nhờ phép min, đạo hàm chỉ tắt khi đã đi đủ xa theo hướng đúng. Đi lạc hướng thì vẫn được kéo về.
     3. Clip ngừng đẩy, nhưng không chặn. Tỉ số vẫn có thể vượt giới hạn, nên learning rate và số lượt vẫn quan trọng.
 
-**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo trong đề cương là D1: một câu trả lời của LLM là một hành động hay nhiều hành động.
+**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo là [D1](../d-rl-cho-llm/01-llm-la-policy.md): một câu trả lời của LLM là một hành động hay nhiều hành động.
 
 ---
 

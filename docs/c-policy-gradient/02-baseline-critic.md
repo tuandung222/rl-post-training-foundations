@@ -158,7 +158,7 @@ Nếu bạn đã học bài B4 và B5: mức thay đổi này chính là TD erro
 !!! abstract "Nếu chỉ nhớ ba điều"
     1. Đúng về trung bình là chưa đủ. Hướng đi dao động quá mạnh có thể đưa mô hình tới chỗ rất khó quay lại.
     2. Trừ một mức so sánh chốt trước khi thấy câu trả lời thì không làm lệch đạo hàm. Mức tốt là điểm trung bình của chính câu hỏi đó.
-    3. Critic là mạng đoán mức so sánh. Vì nhìn được câu đang viết dở, nó chia công cho từng token.
+    3. Critic là mạng đoán mức so sánh. Vì nhìn được câu đang viết dở, nó chấm được cho từng token.
 
 **Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo là C3: critic có thể đoán sai, vậy nên tin nó tới đâu. Nếu bạn đi đường GRPO trong [đề cương](../de-cuong.md) thì sang thẳng [C5](05-ppo.md).
 

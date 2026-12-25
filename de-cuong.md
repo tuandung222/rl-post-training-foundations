@@ -77,7 +77,7 @@ Lộ trình không liệt kê giải thuật theo năm. Mỗi bài bắt đầu 
 
 ## 4. Chương trình chi tiết
 
-Tổng cộng 35 bài. Hiện đã viết xong bài 0, phần A, phần B và phần C. Cột "Tự suy ra được" là mục tiêu của bài: gấp tài liệu lại, bạn viết lại được kết quả đó.
+Tổng cộng 35 bài. Hiện đã viết xong bài 0 và các phần A, B, C, D. Cột "Tự suy ra được" là mục tiêu của bài: gấp tài liệu lại, bạn viết lại được kết quả đó.
 
 ### Mở đầu
 
