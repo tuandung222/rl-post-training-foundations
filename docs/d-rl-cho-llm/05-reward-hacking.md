@@ -144,7 +144,7 @@ Với toán và code, điểm do máy chấm: đáp số đúng hay sai, code c�
     2. Best-of-$n$ là RL không cần huấn luyện. KL của nó không quá $\log n-\frac{n-1}n$, dù reward model thế nào.
     3. Cần một phép đo độc lập với reward model để biết khi nào nên dừng.
 
-**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo trong đề cương là E1: đã biết công thức nghiệm thì có cần chạy RL không.
+**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo là [E1](../e-dpo/01-dpo.md): đã biết công thức nghiệm thì có cần chạy RL không.
 
 ---
 

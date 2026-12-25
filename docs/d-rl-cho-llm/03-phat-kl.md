@@ -178,14 +178,14 @@ Các bài sau đều quay về $\pi^*$ này:
 |---|---|---|---|
 | PPO | sinh mẫu, trừ phí vào điểm, đi từng bước | nhắm thẳng tới nó | D4 |
 | Best-of-$n$ | không huấn luyện, chọn câu cao điểm nhất trong $n$ câu | gần giống, nói chung không trùng | D5 |
-| DPO | đọc ngược công thức nghiệm, học thẳng từ so sánh | nhắm thẳng tới nó | E1 |
+| DPO | đọc ngược công thức nghiệm, học thẳng từ so sánh | nhắm thẳng tới nó | [E1](../e-dpo/01-dpo.md) |
 
 !!! abstract "Nếu chỉ nhớ ba điều"
     1. Phạt KL dùng bản gốc như một nguồn thông tin thứ hai. Reward model chấm nhầm một câu lạ thì bản gốc còn giữ lại được, miễn là $\beta$ không quá nhỏ.
     2. Huấn luyện là làm RL với điểm sau khi trừ phí: $\tilde r=r-\beta\log\frac\pi{\pi_{\text{ref}}}$. Tới đích thì mọi câu có cùng $\tilde r$.
     3. Giá trị tốt nhất là $\beta\log\mathbb E_{\pi_{\text{ref}}}[e^{r/\beta}]$, nằm giữa điểm trung bình và điểm cao nhất.
 
-**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo là [D4](04-ppo-cho-llm.md): ghép PPO, reward model và phạt KL thành một hệ thống. Nếu bạn đi đường DPO trong [đề cương](../de-cuong.md) thì bài tiếp theo là E1.
+**Lần đọc đầu có thể dừng ở đây**, làm bài tập 1 và 2. Bài tiếp theo là [D4](04-ppo-cho-llm.md): ghép PPO, reward model và phạt KL thành một hệ thống. Nếu bạn đi đường DPO trong [đề cương](../de-cuong.md) thì bài tiếp theo là [E1](../e-dpo/01-dpo.md).
 
 ---
 
